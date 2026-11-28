@@ -106,6 +106,19 @@ async function initializeCatalog() {
     // Atualiza a lista principal do catálogo
     products = remoteProducts;
 
+    // Embaralha os produtos das duas coleções
+shuffleCatalogProducts();
+
+// Define a coleção inicial conforme o ciclo de 3 horas
+const initialGender = getCurrentFirstGender();
+
+updateGenderOrder(initialGender);
+
+openGender(initialGender);
+
+// Inicia a rotação automática
+startCatalogRotation();
+
     // Compartilha os produtos com o painel administrativo
     window.cmCatalogProducts = remoteProducts;
     window.cmProducts = remoteProducts;
@@ -355,6 +368,140 @@ const categoryGroups = {
 
 let selectedCategory = "Destaques";
 
+// ============================================================
+// CM MODAS — ROTAÇÃO AUTOMÁTICA DO CATÁLOGO
+// ============================================================
+
+const CATALOG_ROTATION_INTERVAL = 60 * 60 * 1000;
+
+const CATALOG_ROTATION_KEY = "cm_catalog_rotation_start";
+
+let catalogRotationStart = Number(
+  localStorage.getItem(CATALOG_ROTATION_KEY)
+);
+
+if (!catalogRotationStart || !Number.isFinite(catalogRotationStart)) {
+  catalogRotationStart = Date.now();
+
+  localStorage.setItem(
+    CATALOG_ROTATION_KEY,
+    String(catalogRotationStart)
+  );
+}
+
+// Ordem aleatória dos produtos por coleção
+let catalogProductOrder = {
+  masculino: [],
+  feminino: []
+};
+
+function shuffleArray(array) {
+  const result = [...array];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result;
+}
+
+function shuffleCatalogProducts() {
+  catalogProductOrder.masculino = shuffleArray(
+    products
+      .filter(p => p.gender === "masculino")
+      .map(p => String(p.id))
+  );
+
+  catalogProductOrder.feminino = shuffleArray(
+    products
+      .filter(p => p.gender === "feminino")
+      .map(p => String(p.id))
+  );
+}
+
+// Inverte visualmente os botões das coleções
+function updateGenderOrder(firstGender) {
+  const tabs = document.querySelector(".gender-tabs");
+
+  if (!tabs) return;
+
+  const buttons = Array.from(
+    tabs.querySelectorAll(".gender-card")
+  );
+
+  const first = buttons.find(
+    button => button.dataset.gender === firstGender
+  );
+
+  const second = buttons.find(
+    button => button.dataset.gender !== firstGender
+  );
+
+  if (first && second) {
+    tabs.append(first, second);
+  }
+}
+
+// Descobre qual coleção deve aparecer primeiro
+function getCurrentFirstGender() {
+  const elapsed = Date.now() - catalogRotationStart;
+
+  const cycle = Math.floor(
+    elapsed / CATALOG_ROTATION_INTERVAL
+  );
+
+  return cycle % 2 === 0
+    ? "masculino"
+    : "feminino";
+}
+
+// Controla a próxima troca automática
+function startCatalogRotation() {
+  function updateRotation() {
+    const elapsed = Date.now() - catalogRotationStart;
+
+    const cycle = Math.floor(
+      elapsed / CATALOG_ROTATION_INTERVAL
+    );
+
+    const firstGender = cycle % 2 === 0
+      ? "masculino"
+      : "feminino";
+
+    updateGenderOrder(firstGender);
+
+    const nextGender = firstGender;
+
+    // A cada novo ciclo, embaralha novamente as duas coleções
+    if (window.cmLastCatalogCycle !== cycle) {
+      window.cmLastCatalogCycle = cycle;
+
+      shuffleCatalogProducts();
+
+      openGender(nextGender);
+    }
+
+    const nextChange =
+      catalogRotationStart +
+      ((cycle + 1) * CATALOG_ROTATION_INTERVAL);
+
+    const delay = Math.max(
+      1000,
+      nextChange - Date.now()
+    );
+
+    clearTimeout(window.cmCatalogRotationTimer);
+
+    window.cmCatalogRotationTimer = setTimeout(
+      updateRotation,
+      delay
+    );
+  }
+
+  updateRotation();
+}
 
 function renderCategoryTabs(){
  const root = $("#categoryTabs");
@@ -516,8 +663,24 @@ function render(){
   })
   .filter(p=>(p.name+" "+p.category+" "+p.description).toLocaleLowerCase("pt-BR").includes(q));
 
- if(sort==="priceUp")items.sort((a,b)=>a.price-b.price);
- if(sort==="priceDown")items.sort((a,b)=>b.price-a.price);
+// Ordem aleatória padrão da coleção
+if (sort === "default") {
+  const order = catalogProductOrder[gender] || [];
+
+  items.sort((a, b) => {
+    return order.indexOf(String(a.id)) -
+           order.indexOf(String(b.id));
+  });
+}
+
+// Ordenações manuais continuam funcionando
+if (sort === "priceUp") {
+  items.sort((a, b) => a.price - b.price);
+}
+
+if (sort === "priceDown") {
+  items.sort((a, b) => b.price - a.price);
+}
 
  list.innerHTML="";
 
