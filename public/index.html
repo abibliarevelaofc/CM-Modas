@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+<!-- ====================================================== -->
+<!-- DOCUMENTO E CONFIGURAÇÕES DO NAVEGADOR -->
+<!-- ====================================================== -->
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,6 +24,10 @@
 </head>
 <body>
 
+<!-- ====================================================== -->
+<!-- CABEÇALHO E IDENTIDADE DA LOJA -->
+<!-- ====================================================== -->
+
 <header class="shell">
   <a class="brand" href="#" aria-label="CM Modas">
   <img src="logo-cm.png" alt="CM Modas" class="brand-logo">
@@ -38,9 +46,16 @@
   </div>
 </header>
 
+<!-- ====================================================== -->
+<!-- CONTEÚDO PRINCIPAL -->
+<!-- ====================================================== -->
 
 <main class="shell">
- 
+
+<!-- ====================================================== -->
+<!-- BANNER PRINCIPAL -->
+<!-- ====================================================== -->
+
 <!-- BANNER PRINCIPAL CM MODAS -->
 <section class="hero banner-slot" id="home">
   <img
@@ -53,15 +68,22 @@
 <!-- TELA ANTIGA MANTIDA PARA COMPATIBILIDADE COM O SCRIPT -->
 <section id="genderScreen" style="display:none"></section>
 
+<!-- ====================================================== -->
+<!-- CATÁLOGO PÚBLICO -->
+<!-- ====================================================== -->
+
 <!-- CATÁLOGO -->
 <section class="catalog active" id="catalog">
+
+<!-- ====================================================== -->
+<!-- INSTALAÇÃO DO APLICATIVO -->
+<!-- ====================================================== -->
 
   <!-- INSTALAÇÃO DO APLICATIVO CM MODAS -->
 <div class="install-app-banner" id="installAppBanner">
   <div class="install-app-icon">
   <img src="icons/icon-192.png" alt="CM MODAS">
 </div>
-
 
   <div class="install-app-info">
     <strong>LEVE A CM MODAS COM VOCÊ</strong>
@@ -73,6 +95,10 @@
   </button>
 </div>
 
+<!-- ====================================================== -->
+<!-- SELEÇÃO DE COLEÇÃO -->
+<!-- ====================================================== -->
+
   <!-- ABAS MASCULINO E FEMININO -->
   <div class="gender-tabs">
     <button type="button" class="gender-card active" data-gender="masculino">
@@ -83,6 +109,10 @@
       Feminino
     </button>
   </div>
+
+<!-- ====================================================== -->
+<!-- FILTROS DE CATEGORIAS -->
+<!-- ====================================================== -->
 
   <!-- CATEGORIAS -->
   <div class="category-tabs" id="categoryTabs">
@@ -97,6 +127,9 @@
 
   </div>
 
+<!-- ====================================================== -->
+<!-- ACESSO AO CARRINHO -->
+<!-- ====================================================== -->
 
 <!-- BOTÃO DO CARRINHO -->
 <div class="cart-toolbar">
@@ -115,7 +148,6 @@
     <span class="cart-counter" id="cartCount">0</span>
   </button>
 </div>
-
 
 <div class="catalog-head">
   <div>
@@ -139,15 +171,26 @@
     </select>
   </div>
 
+<!-- ====================================================== -->
+<!-- LISTAGEM DE PRODUTOS -->
+<!-- ====================================================== -->
+
   <!-- PRODUTOS -->
   <div class="product-list" id="productList"></div>
 
 </section>
 
-
 </main>
 
+<!-- ====================================================== -->
+<!-- RODAPÉ -->
+<!-- ====================================================== -->
+
 <footer><strong>CM MODAS</strong><p>Elegância em cada detalhe · © <span id="year"></span> CM MODAS</p></footer>
+
+<!-- ====================================================== -->
+<!-- MODAL DE IMAGEM AMPLIADA -->
+<!-- ====================================================== -->
 
 <div class="modal-bg" id="fullModal">
   <div class="full-modal">
@@ -156,6 +199,10 @@
     <div class="full-caption" id="fullCaption"></div>
   </div>
 </div>
+
+<!-- ====================================================== -->
+<!-- PAINEL ADMINISTRATIVO -->
+<!-- ====================================================== -->
 
 <div class="admin-bg" id="adminBg">
  <section class="admin-panel">
@@ -193,6 +240,10 @@
   </button>
 
 </nav>
+
+<!-- ====================================================== -->
+<!-- CENTRAL DE GESTÃO ADMINISTRATIVA -->
+<!-- ====================================================== -->
 
 <!-- CENTRAL DE GESTÃO -->
 <section class="management-panel" id="managementHubPanel">
@@ -238,6 +289,10 @@
 
 </section>
 
+<!-- ====================================================== -->
+<!-- DASHBOARD E INDICADORES -->
+<!-- ====================================================== -->
+
    <!-- VISÃO GERAL -->
    <section class="management-panel active" id="dashboardPanel">
     <div class="section-heading">
@@ -274,14 +329,8 @@
     </div>
 
     <div class="dashboard-columns">
-     <article class="management-card">
-      <div class="card-title-row"><div><h4>Vendas recentes</h4><p>Últimos registros realizados</p></div><span class="mini-tag">VENDAS</span></div>
-      <div id="recentSales" class="compact-list"></div>
-     </article>
-     <article class="management-card">
-      <div class="card-title-row"><div><h4>Atenção ao estoque</h4><p>Produtos com 5 unidades ou menos</p></div><span class="mini-tag warning">ESTOQUE</span></div>
-      <div id="lowStockList" class="compact-list"></div>
-     </article>
+    
+    
     </div>
 
     <article class="management-card chart-card">
@@ -289,6 +338,10 @@
      <div id="revenueChart" class="simple-chart"></div>
     </article>
    </section>
+
+<!-- ====================================================== -->
+<!-- MODAL E GERENCIAMENTO DE CLIENTES -->
+<!-- ====================================================== -->
 
 <div class="management-modal" id="clientsModal">
   <div class="management-modal-box">
@@ -320,8 +373,11 @@
   </div>
 </div>
 
-  <!-- CM MODAS | SEÇÃO DE VENDAS -->
+<!-- ====================================================== -->
+<!-- MODAL E REGISTRO DE VENDAS -->
+<!-- ====================================================== -->
 
+  <!-- CM MODAS | SEÇÃO DE VENDAS -->
 
 <div class="management-modal" id="salesModal">
   <div class="management-modal-box">
@@ -351,8 +407,6 @@
           <div><div class="sales-eyebrow">01 · Identificação</div><h3>Dados da venda</h3><p class="sales-subtitle">Escolha como deseja registrar este pedido.</p></div>
         </div>
 
-       
-
 <div class="sales-type-switch">
   <div class="sales-type-option">
     <input type="radio" name="saleType" id="saleTypeDirect" value="direct">
@@ -369,7 +423,6 @@
   </div>
 </div>
 
-
         <div class="sales-client-box" id="saleClientField">
           <div class="sales-field">
             <label for="saleClient">CLIENTE DA VENDA</label>
@@ -382,10 +435,23 @@
         </div>
 
         <div class="sales-grid">
-          <div class="sales-field">
-            <label for="saleProduct">PRODUTO</label>
-            <select id="saleProduct" required><option value="">Selecione um produto</option></select>
-          </div>
+          <div class="sales-field sales-product-picker-field">
+  <label>PRODUTO</label>
+
+  <select id="saleProduct" required hidden>
+    <option value="">Selecione um produto</option>
+  </select>
+
+  <button
+    type="button"
+    id="openSaleProductPicker"
+    class="sale-product-picker-trigger"
+  >
+    <span class="picker-trigger-icon">＋</span>
+    <span id="saleProductPickerLabel">Escolher produto do catálogo</span>
+    <span class="picker-trigger-arrow">⌄</span>
+  </button>
+</div>
           <div class="sales-field">
             <label for="saleQty">QUANTIDADE</label>
             <input id="saleQty" type="number" min="1" step="1" value="1" inputmode="numeric">
@@ -402,6 +468,75 @@
         <div class="sales-product-actions">
           <button class="sales-btn sales-btn-primary" id="addSaleProduct" type="button">＋ ADICIONAR PRODUTO</button>
         </div>
+
+
+        <!-- MODAL DE SELEÇÃO DE PRODUTOS -->
+<div class="sale-product-modal" id="saleProductModal" hidden>
+
+  <div class="sale-product-modal-box">
+
+    <div class="sale-product-modal-header">
+      <div>
+        <span>CM MODAS · CATÁLOGO</span>
+        <h3>Escolher produto</h3>
+        <p>Selecione uma peça para adicionar à venda.</p>
+      </div>
+
+      <button
+        type="button"
+        id="closeSaleProductModal"
+        aria-label="Fechar"
+      >×</button>
+    </div>
+
+    <div class="sale-product-gender-tabs">
+
+      <button
+        type="button"
+        class="active"
+        data-sale-gender="masculino"
+      >
+        MASCULINO
+      </button>
+
+      <button
+        type="button"
+        data-sale-gender="feminino"
+      >
+        FEMININO
+      </button>
+
+    </div>
+
+    <div class="sale-product-search">
+      <span>⌕</span>
+      <input
+        type="search"
+        id="saleProductSearch"
+        placeholder="Buscar produto..."
+        autocomplete="off"
+      >
+    </div>
+
+    <div
+      class="sale-product-results"
+      id="saleProductResults"
+    ></div>
+
+    <div class="sale-product-modal-footer">
+      <span>CM MODAS · SELEÇÃO DE PRODUTOS</span>
+
+      <button
+        type="button"
+        id="cancelSaleProductPicker"
+      >
+        FECHAR CATÁLOGO
+      </button>
+    </div>
+
+  </div>
+</div>
+
 
         <div class="sales-cart-head"><strong>Produtos desta venda</strong><span class="sales-count" id="saleCartCount">0 ITENS</span></div>
         <div class="sales-cart-list" id="saleCart"><div class="sales-empty">Seu carrinho está vazio. Adicione o primeiro produto.</div></div>
@@ -459,22 +594,24 @@
     </div>
   </form>
 
-  <div class="sales-card sales-history">
-    <div class="sales-heading">
-      <div><div class="sales-eyebrow">04 · Acompanhamento</div><h3>Histórico de vendas</h3><p class="sales-subtitle">Consulte pedidos registrados e seus respectivos detalhes.</p></div>
-    </div>
-    <div class="sales-history-tools">
-      <input id="salesSearch" type="search" placeholder="Buscar cliente ou produto...">
-      <select id="salesTypeFilter"><option value="all">Todos os tipos</option><option value="direct">Venda direta</option><option value="client">Com cliente</option></select>
-    </div>
-    <div id="salesList"></div>
-    <div id="saleDetails"></div>
-  </div>
+  <div class="sales-history-trigger">
+  <button type="button" id="openSalesHistory">
+    <span>☷</span>
+    <span>
+      <strong>HISTÓRICO DE VENDAS</strong>
+      <small>Consultar vendas registradas</small>
+    </span>
+    <span class="history-arrow">→</span>
+  </button>
+</div>
 </section>
-
 
   </div>
 </div>
+
+<!-- ====================================================== -->
+<!-- MODAL FINANCEIRO E PARCELAS -->
+<!-- ====================================================== -->
 
 <div class="management-modal" id="financeModal">
   <div class="management-modal-box">
@@ -508,8 +645,51 @@
     <div id="calendarDayDetails" class="management-card calendar-details">Selecione um dia para ver os vencimentos.</div>
    </section>
 
+
   </div>
 </div>
+
+<!-- MODAL HISTÓRICO DE VENDAS: FORA DOS MODAIS DE GESTÃO -->
+<div class="sales-history-modal" id="salesHistoryModal">
+
+  <div class="sales-history-container">
+
+    <div class="sales-history-header">
+      <div>
+        <span>CM MODAS · CONTROLE COMERCIAL</span>
+        <h2>Histórico de vendas</h2>
+        <p>Vendas recentes em primeiro lugar.</p>
+      </div>
+
+      <button type="button" id="closeSalesHistory">×</button>
+    </div>
+
+    <div class="sales-history-tools">
+
+      <input
+        type="search"
+        id="salesSearch"
+        placeholder="Buscar cliente ou produto..."
+      >
+
+      <select id="salesTypeFilter">
+        <option value="all">Todas as vendas</option>
+        <option value="direct">Vendas diretas</option>
+        <option value="client">Vendas com cliente</option>
+      </select>
+
+    </div>
+
+    <div id="salesList" class="data-list"></div>
+
+    <div id="saleDetails" class="sales-history-details"></div>
+
+  </div>
+</div>
+
+<!-- ====================================================== -->
+<!-- CADASTRO E GERENCIAMENTO DE PRODUTOS -->
+<!-- ====================================================== -->
 
    <!-- PRODUTOS: TODOS OS CONTROLES FICAM AQUI -->
    <section class="management-panel" id="productsPanel">
@@ -525,7 +705,6 @@
      <input id="importFile" type="file" accept="application/json" hidden>
     </div>
 
-    
 <div class="admin-form" style="margin-top:16px">
 
   <div class="field">
@@ -583,7 +762,6 @@
 
 </div>
 
-
     <div class="color-editor">
      <h3>CORES E FOTOS DA PEÇA</h3>
      <div id="colorRows"></div>
@@ -597,7 +775,6 @@
      <button class="danger-btn" id="deleteProduct" type="button" hidden>Excluir peça</button>
     </div>
 
-    
 <div class="section-heading compact-heading products-list-heading">
   <div>
     <h3>Produtos cadastrados</h3>
@@ -647,6 +824,9 @@
 
    </section>
 
+<!-- ====================================================== -->
+<!-- GERENCIAMENTO DE BANNERS -->
+<!-- ====================================================== -->
 
 <!-- GERENCIAMENTO DE BANNERS -->
 <section class="management-panel" id="bannersPanel">
@@ -701,6 +881,9 @@
 
 </section>
 
+<!-- ====================================================== -->
+<!-- ANALYTICS E MOVIMENTO DA LOJA -->
+<!-- ====================================================== -->
 
 <!-- MOVIMENTO DA LOJA -->
 <section class="management-panel" id="storeMovementPanel">
@@ -789,11 +972,14 @@
 
 </section>
 
-
    <div class="admin-actions"><button class="ghost-btn" id="logoutAdmin" type="button">Sair do painel</button></div>
   </div>
  </section>
 </div>
+
+<!-- ====================================================== -->
+<!-- HISTÓRICO DE MOVIMENTAÇÕES DO CAIXA -->
+<!-- ====================================================== -->
 
 <!-- MODAL DO HISTÓRICO DO CAIXA -->
 <div class="cash-history-modal" id="cashHistoryModal">
@@ -810,6 +996,9 @@
  </div>
 </div>
 
+<!-- ====================================================== -->
+<!-- MODAL DO CARRINHO DE COMPRAS -->
+<!-- ====================================================== -->
 
 <!-- MODAL DO CARRINHO -->
 <div class="cart-modal" id="cartModal">
@@ -849,9 +1038,15 @@
   </div>
 </div>
 
-
+<!-- ====================================================== -->
+<!-- NOTIFICAÇÕES E MENSAGENS -->
+<!-- ====================================================== -->
 
 <div class="toast" id="toast"></div>
+
+<!-- ====================================================== -->
+<!-- ÁUDIO E CONTROLE DA MÚSICA -->
+<!-- ====================================================== -->
 
 <!-- MÚSICA DE FUNDO CM MODAS -->
 <audio id="backgroundMusic" loop preload="none">
@@ -862,6 +1057,10 @@
   aria-label="Ativar música" aria-pressed="false">
   ♫
 </button>
+
+<!-- ====================================================== -->
+<!-- CARREGAMENTO DO JAVASCRIPT -->
+<!-- ====================================================== -->
 
 <script src="script.js"></script>
 </body>

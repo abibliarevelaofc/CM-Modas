@@ -3494,13 +3494,20 @@ function renderClientHistory(id, expandedSaleId = null){
 
 /* ============================================================
    SEÇÃO DE VENDAS — CM MODAS
-   Substitua o bloco antigo de vendas por este.
-   Mantenha o restante do script após HISTÓRICO DE VENDAS.
+   Catálogo visual masculino e feminino
+   Seleção por fotografia, categoria e pesquisa
+   Carrinho, estoque e cálculos preservados
 ============================================================ */
 
 let saleCart = [];
 let saleInstallmentRows = 0;
 let saleFormInitialized = false;
+
+let salePickerGender = "masculino";
+
+/* ============================================================
+   CLIENTES
+============================================================ */
 
 function populateClientSelect(){
   const sel = $("#saleClient");
@@ -3519,6 +3526,10 @@ function populateClientSelect(){
   }
 }
 
+/* ============================================================
+   PRODUTOS
+============================================================ */
+
 function populateProductSelect(){
   const sel = $("#saleProduct");
   if(!sel) return;
@@ -3536,7 +3547,18 @@ function populateProductSelect(){
   }
 }
 
+function getSaleProduct(){
+  return getCatalog().find(p =>
+    String(p.id) === String($("#saleProduct")?.value)
+  );
+}
+
+/* ============================================================
+   PREPARAR FORMULÁRIO
+============================================================ */
+
 function prepareSaleForm(options = {}){
+
   populateClientSelect();
   populateProductSelect();
 
@@ -3554,6 +3576,11 @@ function prepareSaleForm(options = {}){
     if($("#saleProduct")) $("#saleProduct").value = "";
     if($("#saleManualInstallments")) $("#saleManualInstallments").innerHTML = "";
 
+    if($("#saleProductPickerLabel")){
+      $("#saleProductPickerLabel").textContent =
+        "Escolher produto do catálogo";
+    }
+
     saleInstallmentRows = 0;
     saleFormInitialized = true;
   }
@@ -3562,14 +3589,326 @@ function prepareSaleForm(options = {}){
   updateSaleTotal();
 }
 
-function getSaleProduct(){
-  return getCatalog().find(p =>
-    String(p.id) === String($("#saleProduct")?.value)
-  );
+/* ============================================================
+   CATÁLOGO VISUAL — ABRIR MODAL
+============================================================ */
+
+function openSaleProductPicker(){
+
+  populateProductSelect();
+
+  const modal = $("#saleProductModal");
+
+  if(!modal){
+    toastMsg("Modal de produtos não encontrado no HTML.");
+    return;
+  }
+
+  const selected = getSaleProduct();
+
+  salePickerGender = selected?.gender || "masculino";
+
+  if($("#saleProductSearch")){
+    $("#saleProductSearch").value = "";
+  }
+
+  modal.hidden = false;
+  modal.classList.add("open");
+
+  document.body.classList.add("sale-picker-open");
+
+  renderSaleProductPicker();
+
+  setTimeout(() => {
+    $("#saleProductSearch")?.focus();
+  }, 100);
 }
 
-/* SELEÇÃO DO PRODUTO */
+/* ============================================================
+   FECHAR MODAL
+============================================================ */
+
+function closeSaleProductPicker(){
+
+  const modal = $("#saleProductModal");
+
+  if(!modal) return;
+
+  modal.classList.remove("open");
+  modal.hidden = true;
+
+  document.body.classList.remove("sale-picker-open");
+}
+
+/* ============================================================
+   IMAGEM DO PRODUTO
+   Utiliza as fotos cadastradas nas cores da peça
+============================================================ */
+
+function getSaleProductImage(product){
+
+  if(!product) return "";
+
+  const colors = Array.isArray(product.colors)
+    ? product.colors
+    : [];
+
+  const colorWithImage = colors.find(color =>
+    color.image && String(color.image).trim()
+  );
+
+  return colorWithImage?.image || "";
+}
+
+/* ============================================================
+   RENDERIZAR CATÁLOGO
+============================================================ */
+
+function renderSaleProductPicker(){
+
+  const root = $("#saleProductResults");
+
+  if(!root) return;
+
+  const search = (
+    $("#saleProductSearch")?.value || ""
+  ).trim().toLocaleLowerCase("pt-BR");
+
+  const allProducts = getCatalog();
+
+  const filtered = allProducts
+    .filter(product =>
+      String(product.gender || "").toLowerCase() === salePickerGender
+    )
+    .filter(product => {
+
+      const text = [
+        product.name,
+        product.category,
+        product.description
+      ].join(" ").toLocaleLowerCase("pt-BR");
+
+      return text.includes(search);
+    });
+
+  /* ATUALIZAR ABA ATIVA */
+
+  document.querySelectorAll("[data-sale-gender]")
+    .forEach(button => {
+
+      button.classList.toggle(
+        "active",
+        button.dataset.saleGender === salePickerGender
+      );
+
+    });
+
+  /* NENHUM PRODUTO */
+
+  if(!filtered.length){
+
+    root.innerHTML = `
+      <div class="sale-picker-empty">
+        <span>⌕</span>
+        <strong>Nenhum produto encontrado</strong>
+        <small>Experimente outra pesquisa ou coleção.</small>
+      </div>
+    `;
+
+    return;
+  }
+
+  /* AGRUPAR POR CATEGORIA */
+
+  const categories = {};
+
+  filtered.forEach(product => {
+
+    const category = String(
+      product.category || "Outros"
+    ).trim();
+
+    if(!categories[category]){
+      categories[category] = [];
+    }
+
+    categories[category].push(product);
+
+  });
+
+  /* CONSTRUIR CATÁLOGO */
+
+  root.innerHTML = Object.entries(categories)
+    .sort(([a], [b]) => a.localeCompare(b, "pt-BR"))
+    .map(([category, items]) => {
+
+      return `
+        <section class="sale-picker-category">
+
+          <div class="sale-picker-category-heading">
+            <h4>${esc(category)}</h4>
+
+            <span>
+              ${items.length}
+              ${items.length === 1 ? "PEÇA" : "PEÇAS"}
+            </span>
+          </div>
+
+          <div class="sale-picker-grid">
+
+            ${items.map(product => {
+
+              const photo = getSaleProductImage(product);
+
+              const stock = Number(localStock(product) || 0);
+
+              const selected =
+                String($("#saleProduct")?.value) ===
+                String(product.id);
+
+              return `
+                <button
+                  type="button"
+
+                  class="sale-picker-product ${
+                    selected ? "selected" : ""
+                  } ${stock <= 0 ? "out-of-stock" : ""}"
+
+                  data-sale-product-id="${esc(product.id)}"
+
+                  ${stock <= 0 ? "disabled" : ""}
+                >
+
+                  <div class="sale-picker-photo">
+
+                    ${
+                      photo
+                        ? `
+                          <img
+                            src="${esc(photo)}"
+                            alt="${esc(product.name)}"
+                            loading="lazy"
+                          >
+                        `
+                        : `
+                          <div class="sale-picker-no-photo">
+                            <span>CM</span>
+                            <small>SEM FOTO</small>
+                          </div>
+                        `
+                    }
+
+                    ${
+                      stock <= 0
+                        ? `
+                          <span class="sale-picker-stock-badge">
+                            ESGOTADO
+                          </span>
+                        `
+                        : `
+                          <span class="sale-picker-stock-badge available">
+                            DISPONÍVEL
+                          </span>
+                        `
+                    }
+
+                  </div>
+
+                  <div class="sale-picker-product-info">
+
+                    <strong>${esc(product.name)}</strong>
+
+                    <span class="sale-picker-price">
+                      ${money(product.price)}
+                    </span>
+
+                    <small>
+                      Estoque: ${stock} unidade(s)
+                    </small>
+
+                  </div>
+
+                  <span class="sale-picker-select-indicator">
+                    ${
+                      selected
+                        ? "✓ SELECIONADO"
+                        : "＋ SELECIONAR"
+                    }
+                  </span>
+
+                </button>
+              `;
+
+            }).join("")}
+
+          </div>
+
+        </section>
+      `;
+
+    }).join("");
+
+  /* EVENTOS DOS PRODUTOS */
+
+  root.querySelectorAll("[data-sale-product-id]")
+    .forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        selectSaleProduct(
+          button.dataset.saleProductId
+        );
+
+      });
+
+    });
+
+}
+
+/* ============================================================
+   SELECIONAR PRODUTO
+============================================================ */
+
+function selectSaleProduct(productId){
+
+  const product = getCatalog().find(p =>
+    String(p.id) === String(productId)
+  );
+
+  if(!product) return;
+
+  if(localStock(product) <= 0){
+
+    toastMsg("Este produto está sem estoque.");
+    return;
+  }
+
+  const select = $("#saleProduct");
+
+  if(!select) return;
+
+  select.value = String(product.id);
+
+  /* ACIONAR LÓGICA ORIGINAL DE PREÇO E ESTOQUE */
+
+  select.dispatchEvent(
+    new Event("change", { bubbles: true })
+  );
+
+  if($("#saleProductPickerLabel")){
+    $("#saleProductPickerLabel").textContent =
+      product.name;
+  }
+
+  closeSaleProductPicker();
+}
+
+/* ============================================================
+   ATUALIZAR PREÇO E ESTOQUE DO PRODUTO
+============================================================ */
+
 $("#saleProduct")?.addEventListener("change", () => {
+
   const p = getSaleProduct();
 
   $("#saleUnitPrice").value = p
@@ -3579,78 +3918,220 @@ $("#saleProduct")?.addEventListener("change", () => {
   $("#saleStockDisplay").value = p
     ? localStock(p) + " unidade(s)"
     : "";
+
+  if($("#saleProductPickerLabel")){
+    $("#saleProductPickerLabel").textContent =
+      p ? p.name : "Escolher produto do catálogo";
+  }
+
 });
 
-/* ADICIONAR PRODUTO */
+/* ============================================================
+   EVENTOS DO MODAL
+============================================================ */
+
+$("#openSaleProductPicker")?.addEventListener(
+  "click",
+  openSaleProductPicker
+);
+
+$("#closeSaleProductModal")?.addEventListener(
+  "click",
+  closeSaleProductPicker
+);
+
+$("#cancelSaleProductPicker")?.addEventListener(
+  "click",
+  closeSaleProductPicker
+);
+
+/* ============================================================
+   TROCAR COLEÇÃO
+============================================================ */
+
+document.querySelectorAll("[data-sale-gender]")
+  .forEach(button => {
+
+    button.addEventListener("click", () => {
+
+      salePickerGender = button.dataset.saleGender;
+
+      if($("#saleProductSearch")){
+        $("#saleProductSearch").value = "";
+      }
+
+      renderSaleProductPicker();
+
+    });
+
+  });
+
+/* ============================================================
+   PESQUISA INSTANTÂNEA
+============================================================ */
+
+$("#saleProductSearch")?.addEventListener(
+  "input",
+  renderSaleProductPicker
+);
+
+/* ============================================================
+   FECHAR CLICANDO FORA
+============================================================ */
+
+$("#saleProductModal")?.addEventListener(
+  "click",
+  event => {
+
+    if(event.target.id === "saleProductModal"){
+      closeSaleProductPicker();
+    }
+
+  }
+);
+
+/* ============================================================
+   FECHAR COM ESC
+============================================================ */
+
+document.addEventListener("keydown", event => {
+
+  if(
+    event.key === "Escape" &&
+    $("#saleProductModal") &&
+    !$("#saleProductModal").hidden
+  ){
+
+    closeSaleProductPicker();
+
+  }
+
+});
+
+/* ============================================================
+   ADICIONAR PRODUTO AO CARRINHO
+============================================================ */
+
 $("#addSaleProduct")?.addEventListener("click", () => {
+
   const p = getSaleProduct();
-  const qty = Math.floor(Number($("#saleQty")?.value));
+
+  const qty = Math.floor(
+    Number($("#saleQty")?.value)
+  );
 
   if(!p){
+
     toastMsg("Selecione um produto.");
     return;
+
   }
 
   if(!Number.isInteger(qty) || qty <= 0){
+
     toastMsg("Informe uma quantidade válida.");
     return;
+
   }
 
   const existing = saleCart.find(item =>
     String(item.productId) === String(p.id)
   );
 
-  const alreadyInCart = existing ? existing.qty : 0;
+  const alreadyInCart = existing
+    ? existing.qty
+    : 0;
 
   if(qty + alreadyInCart > localStock(p)){
+
     toastMsg("Estoque insuficiente para essa quantidade.");
     return;
+
   }
 
   if(existing){
+
     existing.qty += qty;
+
   }else{
+
     saleCart.push({
+
       productId: p.id,
+
       productName: p.name,
+
       qty,
-      unitPrice: Number($("#saleUnitPrice")?.value || p.price || 0),
+
+      unitPrice: Number(
+        $("#saleUnitPrice")?.value || p.price || 0
+      ),
+
       unitCost: localCost(p)
+
     });
+
   }
 
-  // Limpa somente os campos do produto.
-  // Cliente e demais informações permanecem.
+  /* LIMPAR CAMPOS DO PRODUTO */
+
   if($("#saleQty")) $("#saleQty").value = 1;
+
   if($("#saleProduct")) $("#saleProduct").value = "";
+
   if($("#saleUnitPrice")) $("#saleUnitPrice").value = "";
+
   if($("#saleStockDisplay")) $("#saleStockDisplay").value = "";
 
+  if($("#saleProductPickerLabel")){
+
+    $("#saleProductPickerLabel").textContent =
+      "Escolher produto do catálogo";
+
+  }
+
   renderSaleCart();
+
   updateSaleTotal();
 
   toastMsg("Produto adicionado ao pedido.");
+
 });
 
-/* RENDERIZAR CARRINHO */
+/* ============================================================
+   RENDERIZAR CARRINHO
+============================================================ */
+
 function renderSaleCart(){
+
   const root = $("#saleCart");
+
   if(!root) return;
 
   const count = saleCart.reduce(
-    (sum,item) => sum + Number(item.qty || 0), 0
+    (sum,item) => sum + Number(item.qty || 0),
+    0
   );
 
   if($("#saleCartCount")){
+
     $("#saleCartCount").textContent =
       `${count} ${count === 1 ? "ITEM" : "ITENS"}`;
+
   }
 
   root.innerHTML = saleCart.map((item,index) => `
+
     <div class="sales-cart-item">
+
       <div>
+
         <strong>${esc(item.productName)}</strong>
-        <small>${item.qty} un. × ${money(item.unitPrice)} cada</small>
+
+        <small>
+          ${item.qty} un. × ${money(item.unitPrice)} cada
+        </small>
+
       </div>
 
       <div class="sales-cart-price">
@@ -3664,59 +4145,111 @@ function renderSaleCart(){
       >
         REMOVER
       </button>
+
     </div>
+
   `).join("") || `
+
     <div class="sales-empty">
       Seu carrinho está vazio. Adicione o primeiro produto.
     </div>
+
   `;
 
-  root.querySelectorAll("[data-remove-cart]").forEach(button => {
-    button.addEventListener("click", () => {
-      saleCart.splice(Number(button.dataset.removeCart), 1);
-      renderSaleCart();
-      updateSaleTotal();
+  root.querySelectorAll("[data-remove-cart]")
+    .forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        saleCart.splice(
+          Number(button.dataset.removeCart),
+          1
+        );
+
+        renderSaleCart();
+
+        updateSaleTotal();
+
+      });
+
     });
-  });
+
 }
 
-/* CÁLCULOS */
+/* ============================================================
+   CÁLCULOS
+============================================================ */
+
 function saleCartTotals(){
+
   const subtotal = saleCart.reduce(
-    (sum,item) => sum + item.qty * item.unitPrice, 0
+    (sum,item) =>
+      sum + item.qty * item.unitPrice,
+    0
   );
 
   const costTotal = saleCart.reduce(
-    (sum,item) => sum + item.qty * item.unitCost, 0
+    (sum,item) =>
+      sum + item.qty * item.unitCost,
+    0
   );
 
   return {
+
     subtotal,
+
     costTotal,
-    availableProfit: Math.max(0, subtotal - costTotal)
+
+    availableProfit: Math.max(
+      0,
+      subtotal - costTotal
+    )
+
   };
+
 }
 
 function cents(value){
-  return Math.round((Number(value) || 0) * 100);
+
+  return Math.round(
+    (Number(value) || 0) * 100
+  );
+
 }
 
 function fromCents(value){
+
   return value / 100;
+
 }
 
+/* ============================================================
+   PARCELAMENTO MANUAL
+============================================================ */
+
 function installmentRows(){
+
   return [
-    ...($("#saleManualInstallments")
-      ?.querySelectorAll(".sale-manual-row") || [])
+    ...(
+      $("#saleManualInstallments")
+        ?.querySelectorAll(".sale-manual-row") || []
+    )
   ];
+
 }
 
 function manualInstallmentSum(){
+
   return installmentRows().reduce((sum,row) => {
-    const input = row.querySelector(".manual-installment-amount");
+
+    const input = row.querySelector(
+      ".manual-installment-amount"
+    );
+
     return sum + cents(input?.value);
+
   }, 0);
+
 }
 
 /* RESUMO DAS PARCELAS */
@@ -4368,6 +4901,24 @@ if($("#salesTypeFilter")){
   $("#salesTypeFilter").addEventListener("change", renderSales);
 }
 
+
+// ABRIR HISTÓRICO DE VENDAS
+$("#openSalesHistory").addEventListener("click", () => {
+  renderSales();
+  $("#salesHistoryModal").classList.add("open");
+});
+
+// FECHAR PELO BOTÃO
+$("#closeSalesHistory").addEventListener("click", () => {
+  $("#salesHistoryModal").classList.remove("open");
+});
+
+// FECHAR CLICANDO FORA
+$("#salesHistoryModal").addEventListener("click", (e) => {
+  if (e.target === $("#salesHistoryModal")) {
+    $("#salesHistoryModal").classList.remove("open");
+  }
+});
 // FINANCEIRO E PARCELAS
 
 /* ============================================================
