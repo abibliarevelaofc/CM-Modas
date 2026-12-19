@@ -1,5 +1,4 @@
 
-
 /* ============================================================
    ESTILOS GERAIS E IDENTIDADE VISUAL
    ============================================================ */
@@ -6109,4 +6108,788 @@ body:has(.gender-card[data-gender="feminino"].active) {
   box-shadow:
     0 5px 16px rgba(65, 0, 10, .4),
     inset 0 1px 0 rgba(255,255,255,.13);
+}
+
+/* =====================================================
+   CM MODAS — CENTRAL DE GESTÃO E MODAIS
+===================================================== */
+
+/* CENTRAL DE GESTÃO */
+
+.management-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.management-hub-card {
+  min-width: 0;
+  min-height: 165px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 9px;
+  text-align: left;
+  background: linear-gradient(145deg, #1c1a16, #111);
+  border: 1px solid rgba(215,181,109,.24);
+  border-radius: 14px;
+  color: var(--text);
+  cursor: pointer;
+  transition: .22s ease;
+}
+
+.management-hub-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+  background: linear-gradient(145deg, #252015, #131313);
+  box-shadow: 0 9px 25px rgba(0,0,0,.3);
+}
+
+.hub-icon {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(215,181,109,.12);
+  border: 1px solid rgba(215,181,109,.25);
+  color: var(--gold2);
+  font-size: 21px;
+}
+
+.management-hub-card strong {
+  font-size: 14px;
+  color: #f5ead8;
+}
+
+.management-hub-card small {
+  font-size: 10px;
+  color: #a99f90;
+}
+
+.hub-arrow {
+  margin-top: 5px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--gold);
+}
+
+/* MODAIS */
+
+.management-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  padding: 18px;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.88);
+  backdrop-filter: blur(9px);
+}
+
+.management-modal.open {
+  display: flex;
+}
+
+.management-modal-box {
+  width: min(900px, 100%);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(145deg, #171717, #0d0d0d);
+  border: 1px solid rgba(215,181,109,.3);
+  border-radius: 17px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.65);
+}
+
+.management-modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 20px;
+  background: #151515;
+  border-bottom: 1px solid rgba(215,181,109,.2);
+}
+
+.management-modal-head h3 {
+  margin: 5px 0 0;
+  font: 500 23px "Playfair Display", serif;
+  color: var(--gold2);
+}
+
+.management-modal-close {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(255,115,125,.10);
+  border: 1px solid rgba(255,115,125,.3);
+  color: #ff9da5;
+  font-size: 23px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.management-modal-close:hover {
+  background: rgba(255,115,125,.22);
+  transform: rotate(90deg);
+}
+
+.management-modal-box > .management-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) #111;
+}
+
+.management-modal-box > .management-panel.active {
+  display: block;
+}
+
+/* RESPONSIVO */
+
+@media (max-width: 700px) {
+  .management-hub-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .management-hub-card {
+    min-height: 115px;
+    padding: 14px;
+  }
+
+  .management-modal {
+    padding: 8px;
+    align-items: center;
+  }
+
+  .management-modal-box {
+    max-height: 96dvh;
+    border-radius: 13px;
+  }
+
+  .management-modal-head {
+    padding: 13px;
+  }
+
+  .management-modal-head h3 {
+    font-size: 20px;
+  }
+
+  .management-modal-box > .management-panel {
+    padding: 12px;
+  }
+}
+
+
+/* ============================================================
+   CM MODAS — NUDE CHAMPAGNE PREMIUM
+   Boutique de luxo • Nude • Areia • Champagne • Dourado
+============================================================ */
+
+:root {
+    --bg: #F3EEE7;
+    --panel: #FAF7F2;
+    --panel2: #EAE1D6;
+
+    --gold: #B8955D;
+    --gold2: #D0B27C;
+
+    --text: #40362D;
+    --muted: #8D8175;
+
+    --line: rgba(160, 132, 96, .20);
+
+    --sales-bg: #F3EEE7;
+    --sales-card: #FAF7F2;
+    --sales-card2: #EDE5DB;
+    --sales-input: #F5F0E9;
+    --sales-border: rgba(160, 132, 96, .22);
+    --sales-border-hover: rgba(184, 149, 93, .55);
+    --sales-gold: #B8955D;
+    --sales-gold-light: #D0B27C;
+    --sales-text: #40362D;
+    --sales-muted: #8D8175;
+}
+
+/* FUNDO GERAL */
+
+html,
+body {
+    background: #F3EEE7 !important;
+    color: #40362D !important;
+}
+
+body {
+    background:
+        radial-gradient(
+            ellipse at 50% -15%,
+            rgba(207, 178, 137, .18),
+            transparent 55%
+        ),
+        #F3EEE7 !important;
+}
+
+/* TEXTOS E TÍTULOS */
+
+h1, h2, h3, h4, h5,
+.section-heading h3,
+.catalog-title,
+.card-title-row h4 {
+    color: #40362D;
+}
+
+p,
+small,
+.muted,
+.catalog-sub {
+    color: #897C70;
+}
+
+.eyebrow,
+.section-kicker {
+    color: #AD8955;
+}
+
+/* CABEÇALHO */
+
+header {
+    background: rgba(250, 247, 242, .96);
+    border-bottom-color: rgba(184, 149, 93, .20);
+}
+
+/* PAINÉIS E CARDS */
+
+.metric-card,
+.management-card,
+.stock-tile,
+.finance-summary > div,
+.management-form,
+.movement-stat-card,
+.movement-chart-card,
+.movement-duration-card {
+    background: linear-gradient(
+        145deg,
+        #FFFCF8,
+        #F0E8DE
+    );
+    border: 1px solid rgba(184, 149, 93, .22);
+    box-shadow: 0 5px 18px rgba(93, 72, 48, .055);
+}
+
+.metric-card strong,
+.finance-summary strong,
+.stock-tile strong,
+.movement-stat-card > strong,
+.movement-duration-card > strong {
+    color: #574536;
+}
+
+.metric-card span,
+.finance-summary span,
+.stock-tile span {
+    color: #928375;
+}
+
+/* BOTÕES */
+
+.gold-btn,
+#installAppBtn {
+    background: linear-gradient(
+        135deg,
+        #D7BD91,
+        #B8955D
+    );
+    border: 1px solid #B8955D;
+    color: #342719;
+    box-shadow: 0 4px 12px rgba(150, 116, 67, .14);
+}
+
+.gold-btn:hover,
+#installAppBtn:hover {
+    filter: brightness(1.06);
+}
+
+.ghost-btn,
+.tiny-btn,
+.back-btn {
+    background: #F1E9DF;
+    border: 1px solid rgba(184, 149, 93, .30);
+    color: #695440;
+}
+
+.ghost-btn:hover,
+.tiny-btn:hover,
+.back-btn:hover {
+    background: #E7DACA;
+    border-color: #B8955D;
+}
+
+/* NAVEGAÇÃO ADMINISTRATIVA */
+
+.management-tab {
+    background: #ECE3D8;
+    border: 1px solid rgba(184, 149, 93, .22);
+    color: #796957;
+}
+
+.management-tab.active {
+    background: linear-gradient(
+        135deg,
+        #D7BD91,
+        #B8955D
+    );
+    color: #342719;
+    border-color: #B8955D;
+    box-shadow: 0 4px 12px rgba(150, 116, 67, .14);
+}
+
+/* CARDS DE PRODUTOS */
+
+.product {
+    background: #FFFCF8;
+    border-color: rgba(184, 149, 93, .20);
+    box-shadow: 0 5px 18px rgba(93, 72, 48, .055);
+}
+
+.photo-window,
+.color-thumb {
+    background: #EAE1D6;
+}
+
+.product-label,
+.price {
+    color: #A27D49;
+}
+
+/* CAMPOS E FORMULÁRIOS */
+
+.search,
+.filter,
+.management-search,
+.field input,
+.field textarea,
+.field select,
+.color-line input {
+    background: #FFFCF8;
+    border: 1px solid #DED1C0;
+    color: #40362D;
+}
+
+.field label,
+.management-form .field label {
+    color: #756454;
+}
+
+.search:focus,
+.management-search:focus,
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+    border-color: #B8955D;
+    box-shadow: 0 0 0 3px rgba(184, 149, 93, .12);
+}
+
+::placeholder {
+    color: #AA9B8B;
+    opacity: 1;
+}
+
+/* LISTAS E REGISTROS */
+
+.data-row,
+.admin-item,
+.compact-row {
+    background: #F9F5EF;
+    border-color: #E4D9CB;
+    color: #514335;
+}
+
+.data-row:hover {
+    background: #EFE5D9;
+    border-color: #C6A879;
+}
+
+.data-row-main strong {
+    color: #493A2C;
+}
+
+.data-row-main small,
+.compact-row small {
+    color: #928375;
+}
+
+.admin-item button,
+.data-row-actions button {
+    background: #EDE3D7;
+    border-color: #D5C3AC;
+    color: #695440;
+}
+
+/* CENTRAL DE GESTÃO */
+
+.management-hub-card {
+    background: linear-gradient(
+        145deg,
+        #FFFCF8,
+        #EDE4D9
+    );
+    border: 1px solid rgba(184, 149, 93, .25);
+    color: #493A2C;
+    box-shadow: 0 6px 20px rgba(93, 72, 48, .06);
+}
+
+.management-hub-card:hover {
+    background: linear-gradient(
+        145deg,
+        #FFFFFF,
+        #E9DCCB
+    );
+    border-color: #B8955D;
+    box-shadow: 0 9px 24px rgba(93, 72, 48, .10);
+}
+
+.management-hub-card strong {
+    color: #493A2C;
+}
+
+.management-hub-card small {
+    color: #8D7B69;
+}
+
+.hub-icon {
+    background: rgba(184, 149, 93, .12);
+    border-color: rgba(184, 149, 93, .28);
+    color: #A17D49;
+}
+
+.hub-arrow {
+    color: #A17D49;
+}
+
+/* MODAIS */
+
+.management-modal,
+.modal-bg,
+.admin-bg {
+    background: rgba(48, 39, 30, .58);
+    backdrop-filter: blur(8px);
+}
+
+.management-modal-box,
+.cash-history-box,
+.full-modal,
+.admin-panel {
+    background: #FAF7F2;
+    border: 1px solid rgba(184, 149, 93, .30);
+    box-shadow: 0 20px 65px rgba(65, 48, 30, .20);
+}
+
+.management-modal-head {
+    background: #F0E7DC;
+    border-bottom: 1px solid #E0D1BE;
+}
+
+.management-modal-head h3,
+.admin-head h2,
+.cash-history-header h3 {
+    color: #75583B;
+}
+
+.management-modal-box > .management-panel {
+    scrollbar-color: #B8955D #F0E7DC;
+}
+
+/* CALENDÁRIO */
+
+.calendar-day {
+    background: #F8F3EC;
+    border-color: #E2D6C7;
+    color: #574536;
+}
+
+.calendar-day:not(.muted):hover {
+    background: #EDE1D2;
+    border-color: #B8955D;
+}
+
+.calendar-day.selected {
+    background: #E8D7BD;
+    outline-color: #B8955D;
+}
+
+.calendar-details {
+    background: #FAF7F2;
+    border-color: #E0D1BE;
+}
+
+.calendar-weekdays span {
+    color: #907D69;
+}
+
+/* FINANCEIRO */
+
+.sale-total-box {
+    background: linear-gradient(120deg, #E1EDE3, #D4E6D8);
+    border-color: #B6D0BB;
+}
+
+.sale-total-box strong {
+    color: #387A50;
+}
+
+/* PAINEL DE VENDAS */
+
+#salesPanel {
+    --sales-bg: #F3EEE7;
+    --sales-card: #FAF7F2;
+    --sales-card2: #EDE5DB;
+    --sales-input: #F5F0E9;
+    --sales-border: rgba(160, 132, 96, .22);
+    --sales-border-hover: rgba(184, 149, 93, .55);
+    --sales-gold: #B8955D;
+    --sales-gold-light: #D0B27C;
+    --sales-text: #40362D;
+    --sales-muted: #8D8175;
+}
+
+#salesPanel .sales-card {
+    background: linear-gradient(145deg, #FFFCF8, #F0E8DE);
+    border-color: #E0D3C2;
+    box-shadow: 0 6px 20px rgba(93, 72, 48, .055);
+}
+
+#salesPanel .sales-heading h2,
+#salesPanel .sales-heading h3 {
+    color: #574536;
+}
+
+#salesPanel input,
+#salesPanel select,
+#salesPanel textarea {
+    background: #FFFCF8;
+    border-color: #DED1C0;
+    color: #40362D;
+}
+
+#salesPanel .sales-eyebrow {
+    color: #A27D49;
+}
+
+/* HISTÓRICO */
+
+.cash-history-summary > div,
+.cash-history-item {
+    background: #F0E8DE;
+    border-color: #E0D3C2;
+}
+
+.cash-history-item:hover {
+    background: #E9DED0;
+}
+
+/* BANNERS */
+
+.install-app-banner {
+    background: linear-gradient(120deg, #F8F2E9, #E9DDCD);
+    border-color: rgba(184, 149, 93, .32);
+}
+
+.install-app-banner::before {
+    background: linear-gradient(
+        180deg,
+        #E2CDA9,
+        #B8955D,
+        #947044
+    );
+}
+
+.install-app-icon {
+    background: linear-gradient(145deg, #E6D5BC, #C7AE8A);
+    border-color: #B8955D;
+}
+
+.install-app-icon span,
+.install-app-info strong {
+    color: #775A37;
+}
+
+.install-app-info small {
+    color: #756454;
+}
+
+/* MOVIMENTO E ESTATÍSTICAS */
+
+.movement-period {
+    background: #EDE4D9;
+    border-color: #DCCBB5;
+    color: #796957;
+}
+
+.movement-period.active {
+    background: linear-gradient(135deg, #D7BD91, #B8955D);
+    border-color: #B8955D;
+    color: #342719;
+}
+
+.movement-stat-card > span,
+.movement-duration-card p,
+.movement-duration-info p,
+#movementUpdated {
+    color: #8D8175;
+}
+
+/* STATUS E DETALHES */
+
+.admin-status-btn {
+    color: #477A58 !important;
+}
+
+.empty {
+    color: #968675;
+    border-color: #DED1C0;
+}
+
+.photo-ref-tag {
+    background: rgba(65, 53, 40, .82);
+    color: #FFF9F0;
+}
+
+.toast {
+    background: #574536;
+    color: #FFF9F0;
+}
+
+/* SELEÇÃO E FOCO */
+
+:focus-visible {
+    outline-color: #B8955D;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #B8955D;
+}
+
+::selection {
+    background: #D8C3A4;
+    color: #40362D;
+}
+
+/* ============================================================
+   FIM — CM MODAS NUDE CHAMPAGNE PREMIUM
+============================================================ */
+
+/* =========================================================
+   CM MODAS — SOMBRAS E DESTAQUE TIPOGRÁFICO PREMIUM
+   Nude Champagne • Dourado • Profundidade
+========================================================= */
+
+/* TEXTOS GERAIS */
+body {
+    color: #40362D;
+    text-shadow: 0 1px 1px rgba(75, 55, 35, 0.08);
+}
+
+/* NOME PRINCIPAL CM MODAS */
+.logo,
+.logo a,
+.logo h1,
+.brand,
+.brand-name,
+.nome-loja,
+.header-logo,
+header .logo {
+    color: #A77C3F !important;
+    font-weight: 800 !important;
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.95),
+        0 2px 3px rgba(91, 62, 30, 0.20),
+        0 4px 9px rgba(91, 62, 30, 0.12) !important;
+}
+
+/* TÍTULOS */
+h1, h2, h3, h4,
+.section-title,
+.card-title,
+.titulo,
+.titulo-secao {
+    color: #514132;
+    text-shadow:
+        0 1px 1px rgba(255, 255, 255, 0.85),
+        0 2px 4px rgba(73, 52, 31, 0.13);
+}
+
+/* TEXTOS DOS CARDS */
+.card,
+.produto-card,
+.stat-card,
+.dashboard-card {
+    box-shadow:
+        0 2px 5px rgba(70, 50, 30, 0.05),
+        0 8px 22px rgba(70, 50, 30, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* VALORES E NÚMEROS IMPORTANTES */
+.valor,
+.preco,
+.stat-value,
+.metric-value,
+.total,
+.destaque-valor {
+    color: #A77C3F !important;
+    font-weight: 800;
+    text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 4px rgba(91, 62, 30, 0.20);
+}
+
+/* BOTÕES */
+button,
+.btn,
+.btn-primary {
+    text-shadow: 0 1px 2px rgba(65, 43, 20, 0.15);
+    box-shadow:
+        0 3px 7px rgba(80, 57, 32, 0.12),
+        0 6px 14px rgba(80, 57, 32, 0.08);
+}
+
+/* CAMPOS E PAINÉIS */
+input,
+select,
+textarea {
+    box-shadow:
+        inset 0 1px 3px rgba(70, 50, 30, 0.06),
+        0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+/* TEXTOS SECUNDÁRIOS */
+small,
+.muted,
+.text-muted,
+.descricao {
+    color: #817366;
+    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+
+/* SOMBRA GERAL DOS PAINÉIS */
+section,
+.painel,
+.modal-content {
+    box-shadow:
+        0 5px 18px rgba(70, 50, 30, 0.07),
+        0 1px 3px rgba(70, 50, 30, 0.05);
 }

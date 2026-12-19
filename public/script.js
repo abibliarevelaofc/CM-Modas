@@ -1,4 +1,3 @@
-
 /* ============================================================
    CM MODAS — CATÁLOGO DE PRODUTOS
 ============================================================ */
@@ -2263,33 +2262,135 @@ document.querySelectorAll(".movement-period").forEach(button => {
 });
 
 
-function setPanel(id){
- document.querySelectorAll(".management-tab").forEach(b=>{
-  b.classList.toggle("active",b.dataset.panel===id);
- });
+function setPanel(id) {
 
- document.querySelectorAll(".management-panel").forEach(p=>{
-  p.classList.toggle("active",p.id===id);
- });
+  document.querySelectorAll(".management-tab").forEach(button => {
+    button.classList.toggle("active", button.dataset.panel === id);
+  });
 
- if(id==="dashboardPanel")renderDashboard();
- if(id==="clientsPanel")renderClients();
- if(id==="salesPanel")prepareSaleForm();
- if(id==="financePanel"){
-  renderInstallments();
-  renderCalendar();
+  document.querySelectorAll(".management-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === id);
+  });
+
+  if (id === "dashboardPanel") {
+    renderDashboard();
+  }
+
+  if (id === "productsPanel") {
+    renderStockOverview();
+  }
+
+  if (id === "storeMovementPanel") {
+    loadMovementStats();
+  }
 }
- if(id==="productsPanel")renderStockOverview();
- if(id==="storeMovementPanel")loadMovementStats();
-}
 
-document.querySelectorAll(".management-tab").forEach(b=>{
- b.addEventListener("click",()=>setPanel(b.dataset.panel));
+document.querySelectorAll(".management-tab").forEach(button => {
+  button.addEventListener("click", () => {
+    setPanel(button.dataset.panel);
+  });
 });
 
 
+/* =========================================
+   ABERTURA E FECHAMENTO DOS MODAIS DE GESTÃO
+========================================= */
+
+function openManagementModal(type) {
+
+  const modal = document.getElementById(type + "Modal");
+
+  const panelIds = {
+    clients: "clientsPanel",
+    sales: "salesPanel",
+    finance: "financePanel"
+  };
+
+  const panel = document.getElementById(panelIds[type]);
+
+  if (!modal || !panel) return;
+
+  document.querySelectorAll(".management-modal").forEach(item => {
+    item.classList.remove("open");
+  });
+
+  document.querySelectorAll(
+    "#clientsPanel, #salesPanel, #financePanel"
+  ).forEach(item => {
+    item.classList.remove("active");
+  });
+
+  panel.classList.add("active");
+  modal.classList.add("open");
+
+  if (type === "clients") {
+    renderClients();
+  }
+
+  if (type === "sales") {
+    prepareSaleForm();
+    renderSales();
+  }
+
+  if (type === "finance") {
+    renderInstallments();
+    renderCalendar();
+  }
+}
+
+function closeManagementModal(type) {
+
+  const modal = document.getElementById(type + "Modal");
+
+  if (!modal) return;
+
+  modal.classList.remove("open");
+
+  const panelIds = {
+    clients: "clientsPanel",
+    sales: "salesPanel",
+    finance: "financePanel"
+  };
+
+  document.getElementById(panelIds[type])?.classList.remove("active");
+}
+
+/* ABRIR */
+
+document.addEventListener("click", event => {
+
+  const openButton = event.target.closest("[data-open-management]");
+
+  if (openButton) {
+    openManagementModal(openButton.dataset.openManagement);
+    return;
+  }
+
+  const closeButton = event.target.closest("[data-close-management]");
+
+  if (closeButton) {
+    closeManagementModal(closeButton.dataset.closeManagement);
+    return;
+  }
+
+  const backdrop = event.target.closest(".management-modal");
+
+  if (backdrop && event.target === backdrop) {
+    const type = backdrop.id.replace("Modal", "");
+    closeManagementModal(type);
+  }
+
+});
+
+
+
 function dueStatus(item){
-  if(item.paid) return "paid";
+  const total = Number(item.amount || 0);
+  const received = Number(item.paidAmount || 0);
+
+  if (item.paid || (total > 0 && received >= total - 0.009)) {
+    return "paid";
+  }
 
   // Saldo em aberto sem data de vencimento.
   if(!item.dueDate) return "pending";
@@ -2865,7 +2966,7 @@ function renderClients() {
           </div>
 
           <div class="data-row-actions">
-            <button data-history="${esc(c.id)}">HISTÓRICO</button>
+            <button type="button" data-history="${esc(c.id)}">ABRIR FICHA</button>
             <button data-edit-client="${esc(c.id)}">EDITAR</button>
             <button class="danger" data-delete-client="${esc(c.id)}">
               EXCLUIR
@@ -2945,6 +3046,7 @@ function renderClients() {
           renderClients();
           renderSales();
           renderInstallments();
+          renderCalendar();
           renderDashboard();
 
           const history = $("#clientHistory");
@@ -3119,7 +3221,7 @@ function renderClientHistory(id, expandedSaleId = null){
                   <button type="button"
                     class="client-sale-details-btn"
                     data-client-sale-details="${esc(String(s.id))}">
-                    ${expanded ? "OCULTAR DETALHES" : "VER HISTÓRICO DESTA VENDA"}
+                    ${expanded ? "OCULTAR DETALHES" : "VER PARCELAS E PAGAMENTOS"}
                     <span>${expanded ? "−" : "+"}</span>
                   </button>
 
@@ -3321,14 +3423,14 @@ function renderClientHistory(id, expandedSaleId = null){
     };
   });
 
-  // REGISTRAR PAGAMENTO DE UMA PARCELA
+  // REGISTRAR RECEBIMENTO PELO MESMO FLUXO DO FINANCEIRO
   root.querySelectorAll("[data-client-pay]").forEach(button => {
-    button.onclick = () => {
-      const item = installments.find(i =>
-        String(i.id) === String(button.dataset.clientPay)
+    button.onclick = async () => {
+      const item = installments.find(part =>
+        String(part.id) === String(button.dataset.clientPay)
       );
 
-      if(!item) return;
+      if (!item) return;
 
       const balance = Math.max(
         0,
@@ -3340,7 +3442,7 @@ function renderClientHistory(id, expandedSaleId = null){
         balance.toFixed(2)
       );
 
-      if(raw === null) return;
+      if (raw === null) return;
 
       const normalized = raw.trim().includes(",")
         ? raw.trim().replace(/\./g, "").replace(",", ".")
@@ -3348,39 +3450,25 @@ function renderClientHistory(id, expandedSaleId = null){
 
       const amount = Number(normalized);
 
-      if(
+      if (
         !Number.isFinite(amount) ||
         amount <= 0 ||
         amount > balance + 0.001
-      ){
+      ) {
         toastMsg("Informe um valor válido dentro do saldo.");
         return;
       }
 
-      const payment = {
-        id: "pay_" + Date.now(),
-        amount: Number(amount.toFixed(2)),
-        date: new Date().toISOString()
-      };
+      button.disabled = true;
 
-      if(!Array.isArray(item.payments)){
-        item.payments = [];
+      try {
+        await registerInstallmentPayment(item, amount);
+      } catch (error) {
+        console.error("Erro ao registrar recebimento:", error);
+        toastMsg(error.message || "Não foi possível registrar o recebimento.");
+        button.disabled = false;
+        return;
       }
-
-      item.payments.push(payment);
-
-      item.paidAmount = Math.min(
-        Number(item.amount),
-        Number(item.paidAmount || 0) + payment.amount
-      );
-
-      item.paid = item.paidAmount >= Number(item.amount) - 0.009;
-
-      if(item.paid){
-        item.paidAt = payment.date;
-      }
-
-      persistAll();
 
       renderClientHistory(id, expandedSaleId);
       renderInstallments();
@@ -3388,7 +3476,11 @@ function renderClientHistory(id, expandedSaleId = null){
       renderCalendar();
       renderSales();
 
-      toastMsg("Pagamento registrado com sucesso!");
+      if (typeof renderCashHistory === "function") {
+        renderCashHistory();
+      }
+
+      toastMsg("Recebimento registrado com sucesso!");
     };
   });
 }
@@ -4164,6 +4256,7 @@ $("#saleForm")?.addEventListener("submit", async e => {
 
   renderSales();
   renderInstallments();
+  renderCalendar();
   renderDashboard();
 
   toastMsg("Venda registrada e estoque atualizado!");
@@ -4306,85 +4399,100 @@ async function registerInstallmentPayment(item, amount) {
 }
 
 function renderInstallments(){
-  const filter = $("#installmentFilter")?.value || "all";
+  const activeFilter = document.querySelector("[data-finance-filter].active");
+  const filter = activeFilter?.dataset.financeFilter || "all";
+
+  const isPaid = item => {
+    const total = Number(item.amount || 0);
+    const received = Number(item.paidAmount || 0);
+
+    return Boolean(item.paid) || (total > 0 && received >= total - 0.009);
+  };
+
+  const getStatus = item =>
+    isPaid(item) ? "paid" : dueStatus(item);
 
   const open = installments
-    .filter(i => !i.paid)
-    .reduce((sum, i) => sum + Math.max(
+    .filter(item => !isPaid(item))
+    .reduce((sum, item) => sum + Math.max(
       0,
-      Number(i.amount) - Number(i.paidAmount || 0)
+      Number(item.amount || 0) - Number(item.paidAmount || 0)
     ), 0);
 
   const late = installments
-    .filter(i => dueStatus(i) === "late")
-    .reduce((sum, i) => sum + Math.max(
+    .filter(item => getStatus(item) === "late")
+    .reduce((sum, item) => sum + Math.max(
       0,
-      Number(i.amount) - Number(i.paidAmount || 0)
+      Number(item.amount || 0) - Number(item.paidAmount || 0)
     ), 0);
 
-  $("#financeOpen").textContent = money(open);
-  $("#financeLate").textContent = money(late);
-  $("#financePaid").textContent = money(receivedTotal());
+  const openEl = $("#financeOpen");
+  const lateEl = $("#financeLate");
+  const paidEl = $("#financePaid");
+
+  if (openEl) openEl.textContent = money(open);
+  if (lateEl) lateEl.textContent = money(late);
+  if (paidEl) paidEl.textContent = money(receivedTotal());
 
   const list = installments
     .slice()
     .sort((a, b) => {
-      if(!a.dueDate) return 1;
-      if(!b.dueDate) return -1;
-      return a.dueDate.localeCompare(b.dueDate);
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return String(a.dueDate).localeCompare(String(b.dueDate));
     })
-    .filter(i => {
-      const status = dueStatus(i);
+    .filter(item => {
+      const status = getStatus(item);
 
-      return (
-        filter === "all" ||
-        (filter === "paid" && i.paid) ||
-        (filter === "late" && status === "late") ||
-        (filter === "pending" && !i.paid && status !== "late")
-      );
+      if (filter === "paid") return isPaid(item);
+      if (filter === "late") return status === "late";
+      if (filter === "pending") return !isPaid(item) && status !== "late";
+
+      return true;
     });
 
-  $("#installmentsList").innerHTML = list.map(i => {
-    const status = dueStatus(i);
+  const listEl = $("#installmentsList");
+  if (!listEl) return;
 
+  listEl.innerHTML = list.map(item => {
+    const status = getStatus(item);
     const balance = Math.max(
       0,
-      Number(i.amount) - Number(i.paidAmount || 0)
+      Number(item.amount || 0) - Number(item.paidAmount || 0)
     );
 
-    const history = Array.isArray(i.payments) ? i.payments : [];
+    const history = Array.isArray(item.payments) ? item.payments : [];
+    const dueText = item.noDueDate || !item.dueDate
+      ? "Sem vencimento definido"
+      : "Vencimento: " + parseDate(item.dueDate).toLocaleDateString("pt-BR");
 
     return `
-      <div class="data-row">
+      <article class="data-row finance-installment-row finance-status-${status}">
         <div class="data-row-main">
           <strong>
-            ${esc(i.clientName || "Venda direta")}
-            · ${esc(i.productName || "Produtos")}
+            ${esc(item.clientName || "Venda direta")}
+            · ${esc(item.productName || "Produtos")}
           </strong>
 
-          <small>
-            ${i.noDueDate || !i.dueDate
-              ? "Sem vencimento definido"
-              : "Vencimento: " + parseDate(i.dueDate).toLocaleDateString("pt-BR")}
-          </small>
+          <small>${dueText}</small>
 
-          <small>
-            Valor: ${money(i.amount)}
-            · Recebido: ${money(i.paidAmount || 0)}
-            · Saldo: ${money(balance)}
-          </small>
+          <div class="finance-installment-values">
+            <span>Valor: <strong>${money(item.amount)}</strong></span>
+            <span>Recebido: <strong>${money(item.paidAmount || 0)}</strong></span>
+            <span>Saldo: <strong>${money(balance)}</strong></span>
+          </div>
 
           ${badge(status)}
 
           ${
             history.length
               ? `
-                <details>
-                  <summary>Histórico de recebimentos (${history.length})</summary>
-                  ${history.map(p => `
+                <details class="finance-payment-history">
+                  <summary>Ver recebimentos (${history.length})</summary>
+                  ${history.map(payment => `
                     <small>
-                      ${new Date(p.date || p.paidAt).toLocaleString("pt-BR")}
-                      · ${money(p.amount)}
+                      ${new Date(payment.date || payment.paidAt).toLocaleString("pt-BR")}
+                      · ${money(payment.amount)}
                     </small>
                   `).join("")}
                 </details>
@@ -4395,28 +4503,28 @@ function renderInstallments(){
 
         <div class="data-row-actions">
           ${
-            !i.paid
-              ? `<button type="button" data-pay="${esc(i.id)}">RECEBER</button>`
-              : `<span>QUITADA</span>`
+            balance > 0.009
+              ? `<button type="button" data-pay="${esc(item.id)}">REGISTRAR RECEBIMENTO</button>`
+              : `<span class="finance-paid-label">✓ QUITADA</span>`
           }
         </div>
-      </div>
+      </article>
     `;
   }).join("") || `
-    <div class="empty">Nenhum lançamento nesta situação.</div>
+    <div class="empty">Nenhuma parcela encontrada neste filtro.</div>
   `;
 
-  $("#installmentsList").querySelectorAll("[data-pay]").forEach(button => {
+  listEl.querySelectorAll("[data-pay]").forEach(button => {
     button.onclick = async () => {
       const item = installments.find(
-        x => String(x.id) === String(button.dataset.pay)
+        part => String(part.id) === String(button.dataset.pay)
       );
 
-      if(!item) return;
+      if (!item) return;
 
       const balance = Math.max(
         0,
-        Number(item.amount) - Number(item.paidAmount || 0)
+        Number(item.amount || 0) - Number(item.paidAmount || 0)
       );
 
       const raw = prompt(
@@ -4424,7 +4532,7 @@ function renderInstallments(){
         balance.toFixed(2)
       );
 
-      if(raw === null) return;
+      if (raw === null) return;
 
       const normalized = raw.trim().includes(",")
         ? raw.trim().replace(/\./g, "").replace(",", ".")
@@ -4432,20 +4540,23 @@ function renderInstallments(){
 
       const amount = Number(normalized);
 
-      if(
+      if (
         !Number.isFinite(amount) ||
         amount <= 0 ||
         amount > balance + 0.001
-      ){
+      ) {
         toastMsg("Informe um valor válido dentro do saldo.");
         return;
       }
 
+      button.disabled = true;
+
       try {
         await registerInstallmentPayment(item, amount);
-      } catch(error) {
+      } catch (error) {
         console.error("Erro ao registrar recebimento:", error);
         toastMsg(error.message || "Erro ao registrar recebimento.");
+        button.disabled = false;
         return;
       }
 
@@ -4453,18 +4564,25 @@ function renderInstallments(){
       renderDashboard();
       renderCalendar();
       renderSales();
-      renderCashHistory();
+
+      if (typeof renderCashHistory === "function") {
+        renderCashHistory();
+      }
 
       toastMsg("Recebimento registrado no caixa.");
     };
   });
 }
 
+document.querySelectorAll("[data-finance-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-finance-filter]").forEach(filterButton => {
+      filterButton.classList.toggle("active", filterButton === button);
+    });
 
-$("#installmentFilter").addEventListener(
-  "change",
-  renderInstallments
-);
+    renderInstallments();
+  });
+});
 
 // CALENDÁRIO
 function renderCalendar(){
@@ -4651,16 +4769,6 @@ $("#adminAccess").addEventListener("click",async()=>{
    renderStockOverview();
   }
  },250);
-});
-
-const originalTabs=document.querySelectorAll(".management-tab");
-
-$("#adminContent").addEventListener("click",e=>{
- const tab=e.target.closest(".management-tab");
-
- if(tab){
-  if(tab.dataset.panel==="salesPanel")renderSales();
- }
 });
 
 window.addEventListener("storage",()=>{

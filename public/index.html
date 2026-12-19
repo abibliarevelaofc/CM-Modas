@@ -171,16 +171,72 @@
    <p style="font-size:11px;color:#aaa;line-height:1.6">Gerencie clientes, vendas, recebimentos, estoque e produtos em áreas separadas.</p>
 
    <nav class="management-nav" aria-label="Navegação administrativa">
-    <button class="management-tab active" data-panel="dashboardPanel">Visão geral</button>
-    <button class="management-tab" data-panel="clientsPanel">Clientes</button>
-    <button class="management-tab" data-panel="salesPanel">Vendas</button>
-    <button class="management-tab" data-panel="financePanel">Parcelas e pagamentos</button>
-    <button class="management-tab" data-panel="productsPanel">Produtos</button>
-    <button class="management-tab" data-panel="bannersPanel">Banners</button>
-    <button class="management-tab" data-panel="storeMovementPanel">
-  Movimento da Loja
-</button>
-   </nav>
+
+  <button class="management-tab active" data-panel="dashboardPanel">
+    Visão geral
+  </button>
+
+  <button class="management-tab" data-panel="managementHubPanel">
+    Gestão
+  </button>
+
+  <button class="management-tab" data-panel="productsPanel">
+    Produtos
+  </button>
+
+  <button class="management-tab" data-panel="bannersPanel">
+    Banners
+  </button>
+
+  <button class="management-tab" data-panel="storeMovementPanel">
+    Movimento da Loja
+  </button>
+
+</nav>
+
+<!-- CENTRAL DE GESTÃO -->
+<section class="management-panel" id="managementHubPanel">
+
+  <div class="section-heading">
+    <div>
+      <span class="section-kicker">CM MODAS · ADMINISTRAÇÃO</span>
+      <h3>Central de Gestão</h3>
+      <p>Escolha uma área para administrar sua loja.</p>
+    </div>
+  </div>
+
+  <div class="management-hub-grid">
+
+    <button type="button"
+            class="management-hub-card"
+            data-open-management="clients">
+      <span class="hub-icon">♙</span>
+      <strong>Clientes</strong>
+      <small>Cadastros e históricos</small>
+      <span class="hub-arrow">ABRIR ÁREA →</span>
+    </button>
+
+    <button type="button"
+            class="management-hub-card"
+            data-open-management="sales">
+      <span class="hub-icon">▤</span>
+      <strong>Vendas</strong>
+      <small>Registrar e consultar vendas</small>
+      <span class="hub-arrow">ABRIR ÁREA →</span>
+    </button>
+
+    <button type="button"
+            class="management-hub-card"
+            data-open-management="finance">
+      <span class="hub-icon">◷</span>
+      <strong>Parcelas e pagamentos</strong>
+      <small>Recebimentos e vencimentos</small>
+      <span class="hub-arrow">ABRIR ÁREA →</span>
+    </button>
+
+  </div>
+
+</section>
 
    <!-- VISÃO GERAL -->
    <section class="management-panel active" id="dashboardPanel">
@@ -234,6 +290,18 @@
     </article>
    </section>
 
+<div class="management-modal" id="clientsModal">
+  <div class="management-modal-box">
+
+    <div class="management-modal-head">
+      <div>
+        <span class="section-kicker">CM MODAS · GESTÃO</span>
+        <h3>Clientes</h3>
+      </div>
+      <button type="button" class="management-modal-close"
+              data-close-management="clients">×</button>
+    </div>
+
    <!-- CLIENTES -->
    <section class="management-panel" id="clientsPanel">
     <div class="section-heading"><div><span class="section-kicker">RELACIONAMENTO</span><h3>Clientes</h3><p>Cadastre clientes e consulte o histórico individual.</p></div></div>
@@ -249,8 +317,23 @@
     <div id="clientHistory" class="management-card history-card" hidden></div>
    </section>
 
+  </div>
+</div>
+
   <!-- CM MODAS | SEÇÃO DE VENDAS -->
 
+
+<div class="management-modal" id="salesModal">
+  <div class="management-modal-box">
+
+    <div class="management-modal-head">
+      <div>
+        <span class="section-kicker">CM MODAS · GESTÃO</span>
+        <h3>Vendas</h3>
+      </div>
+      <button type="button" class="management-modal-close"
+              data-close-management="sales">×</button>
+    </div>
 
 <section id="salesPanel" class="management-panel">
   <div class="sales-heading">
@@ -390,6 +473,21 @@
 </section>
 
 
+  </div>
+</div>
+
+<div class="management-modal" id="financeModal">
+  <div class="management-modal-box">
+
+    <div class="management-modal-head">
+      <div>
+        <span class="section-kicker">CM MODAS · GESTÃO FINANCEIRA</span>
+        <h3>Parcelas e pagamentos</h3>
+      </div>
+      <button type="button" class="management-modal-close"
+              data-close-management="finance">×</button>
+    </div>
+
    <!-- PARCELAS E CALENDÁRIO NA MESMA ABA -->
    <section class="management-panel" id="financePanel">
     <div class="section-heading"><div><span class="section-kicker">CONTAS A RECEBER</span><h3>Parcelas e pagamentos</h3><p>Acompanhe vencimentos, registre recebimentos e consulte o calendário financeiro.</p></div></div>
@@ -409,6 +507,9 @@
     <div id="calendarGrid" class="calendar-grid"></div>
     <div id="calendarDayDetails" class="management-card calendar-details">Selecione um dia para ver os vencimentos.</div>
    </section>
+
+  </div>
+</div>
 
    <!-- PRODUTOS: TODOS OS CONTROLES FICAM AQUI -->
    <section class="management-panel" id="productsPanel">
@@ -765,4 +866,3 @@
 <script src="script.js"></script>
 </body>
 </html>
-
