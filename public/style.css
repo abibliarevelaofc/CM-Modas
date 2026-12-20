@@ -7839,3 +7839,895 @@ body.sale-picker-open {
 
 }
 
+/* STATUS DAS VENDAS */
+.finance-paid-label,
+.finance-partial-label,
+.finance-pending-label {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.finance-paid-label {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.finance-partial-label {
+  color: #a16207;
+  background: #fef3c7;
+}
+
+.finance-pending-label {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+/* HISTÓRICO DE VENDAS — AJUSTE MOBILE */
+#salesList {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+#salesList .data-row {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+
+#salesList .data-row-main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#salesList .data-row button {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+#salesList .finance-paid-label,
+#salesList .finance-partial-label,
+#salesList .finance-pending-label {
+  max-width: 100%;
+  white-space: normal;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  #salesList .data-row {
+    gap: 8px;
+  }
+
+  #salesList .data-row-main {
+    flex: 1 1 130px;
+  }
+}
+
+/* MODAL PROFISSIONAL — DETALHES DA VENDA */
+.sale-details-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(5px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.sale-details-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 22px;
+  border-radius: 18px;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.sale-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eee;
+}
+
+.sale-modal-header small,
+.sale-modal-client small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #888;
+}
+
+.sale-modal-header h2 {
+  margin: 5px 0 0;
+  font-size: 21px;
+}
+
+.sale-modal-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f1f1;
+  color: #333;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.sale-modal-client {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.sale-modal-client strong {
+  font-size: 17px;
+}
+
+.sale-modal-client span {
+  color: #888;
+  font-size: 12px;
+}
+
+.sale-modal-section {
+  padding: 18px 0;
+}
+
+.sale-modal-section h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.sale-modal-product {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.sale-modal-product div {
+  min-width: 0;
+}
+
+.sale-modal-product strong {
+  overflow-wrap: anywhere;
+}
+
+.sale-modal-product small {
+  display: block;
+  margin-top: 4px;
+  color: #888;
+}
+
+.sale-modal-summary,
+.sale-modal-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 0;
+  border-top: 1px solid #eee;
+}
+
+.sale-modal-summary > div,
+.sale-modal-payment > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.sale-modal-summary span,
+.sale-modal-payment span {
+  color: #777;
+}
+
+.sale-modal-total {
+  padding-top: 12px;
+  border-top: 1px dashed #ddd;
+  font-size: 16px !important;
+}
+
+.sale-modal-total strong {
+  font-size: 19px;
+}
+
+.sale-modal-status {
+  padding: 8px 0 18px;
+}
+
+.sale-modal-footer-close {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: #222;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .sale-details-overlay {
+    padding: 12px;
+  }
+
+  .sale-details-modal {
+    max-height: 88vh;
+    padding: 18px;
+  }
+}
+
+/* =========================================================
+   CM MODAS — MODAL EXCLUSIVO DO PEDIDO
+========================================================= */
+
+.client-order-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, .88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.client-order-modal {
+  width: min(720px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f4f0e8;
+  background: #111;
+  border: 1px solid rgba(197, 157, 91, .4);
+  border-radius: 17px;
+  box-shadow: 0 25px 90px rgba(0, 0, 0, .75);
+  animation: clientOrderAppear .2s ease-out;
+}
+
+@keyframes clientOrderAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.client-order-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 25px;
+  background: linear-gradient(120deg, #1d1b18, #101010);
+  border-bottom: 1px solid rgba(197, 157, 91, .2);
+}
+
+.client-order-header h3 {
+  margin: 7px 0 5px;
+  color: #f3ead9;
+  font-size: 21px;
+}
+
+.client-order-header p {
+  margin: 0;
+  color: #aaa194;
+  font-size: 12px;
+}
+
+.client-order-content {
+  padding: 22px 25px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.client-order-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  background: #1b1a18;
+  border: 1px solid #34302a;
+  border-radius: 10px;
+}
+
+.client-order-status-line > span {
+  color: #a69a87;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.client-order-section {
+  margin-top: 17px;
+  padding: 17px;
+  background: #171614;
+  border: 1px solid #302c26;
+  border-radius: 12px;
+}
+
+.client-order-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.client-order-section-heading h4 {
+  margin: 0;
+  color: #d8bd91;
+  font-size: 13px;
+}
+
+.client-order-section-heading span {
+  color: #918879;
+  font-size: 10px;
+}
+
+.client-order-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 0;
+  border-top: 1px solid #302c26;
+}
+
+.client-order-product > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.client-order-product strong {
+  color: #eee5d8;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.client-order-product small {
+  color: #968c7e;
+  font-size: 10px;
+}
+
+.client-order-product > strong:last-child {
+  color: #d9b77e;
+  white-space: nowrap;
+}
+
+.client-order-received {
+  color: #9bd4ad !important;
+}
+
+.client-order-payments {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #302c26;
+}
+
+.client-order-payments > strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #d7bd91;
+  font-size: 11px;
+}
+
+/* =========================================================
+   STATUS DE PAGAMENTO
+========================================================= */
+
+.client-sale-status.is-partial,
+.client-installment-status.is-partial {
+  color: #e5c47f;
+  background: rgba(197, 157, 91, .14);
+  border: 1px solid rgba(197, 157, 91, .35);
+}
+
+.client-installment-status.is-open {
+  color: #e2bd7e;
+  background: rgba(197, 157, 91, .1);
+  border: 1px solid rgba(197, 157, 91, .25);
+}
+
+/* =========================================================
+   CARDS DOS PEDIDOS NA FICHA DO CLIENTE
+========================================================= */
+
+.client-sale-card {
+  margin-bottom: 17px;
+  padding: 20px;
+  border: 1px solid #393329;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #201e1a, #151515);
+  transition: border-color .2s, transform .2s;
+}
+
+.client-sale-card:hover {
+  border-color: rgba(197, 157, 91, .55);
+}
+
+.client-sale-identification {
+  min-width: 0;
+}
+
+.client-sale-top h4 {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.client-sale-details-btn {
+  min-height: 44px;
+  margin-top: 15px;
+  padding: 12px 16px;
+  transition: background .2s, border-color .2s;
+}
+
+.client-sale-details-btn:hover {
+  border-color: #c5a16b;
+}
+
+.client-sale-details-arrow {
+  font-size: 18px;
+  transition: transform .2s;
+}
+
+.client-sale-details-btn:hover .client-sale-details-arrow {
+  transform: translateX(4px);
+}
+
+/* =========================================================
+   RESPONSIVIDADE DO MODAL DO PEDIDO
+========================================================= */
+
+@media (max-width: 600px) {
+  .client-order-overlay {
+    padding: 9px;
+    align-items: center;
+  }
+
+  .client-order-modal {
+    max-height: 95vh;
+    border-radius: 13px;
+  }
+
+  .client-order-header {
+    padding: 17px;
+  }
+
+  .client-order-header h3 {
+    font-size: 18px;
+  }
+
+  .client-order-content {
+    padding: 14px;
+  }
+
+  .client-order-section {
+    padding: 13px;
+  }
+
+  .client-order-status-line {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .client-order-product {
+    gap: 8px;
+  }
+
+  .client-order-product strong {
+    font-size: 11px;
+  }
+
+  .client-sale-card {
+    padding: 14px;
+  }
+
+  .client-sale-values {
+    gap: 7px;
+  }
+
+  .client-sale-values small {
+    font-size: 8px;
+    letter-spacing: .5px;
+  }
+
+  .client-sale-values strong {
+    font-size: 11px;
+  }
+
+  .client-order-section-heading h4 {
+    font-size: 12px;
+  }
+
+  .client-payment-row {
+    grid-template-columns: 1fr auto;
+    gap: 5px 10px;
+  }
+
+  .client-payment-row small {
+    grid-column: 1;
+  }
+
+  .client-payment-row strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 380px) {
+  .client-history-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .client-history-summary > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .client-sale-values {
+    grid-template-columns: 1fr;
+  }
+
+  .client-sale-values > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+
+/* =========================================================
+   CM MODAS — FICHA DO CLIENTE E PEDIDOS
+   PADRÃO CAFÉ & CHAMPAGNE
+========================================================= */
+
+#clientHistory.client-history-overlay {
+  background: rgba(35, 25, 17, .72) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* MODAIS */
+
+.client-history-modal,
+.client-order-modal {
+  color: #493629 !important;
+  background: linear-gradient(145deg, #F5EEE5, #EDE3D7) !important;
+  border: 1px solid #C6B39C !important;
+  border-radius: 15px;
+  box-shadow: 0 20px 65px rgba(35, 25, 17, .25);
+}
+
+/* CABEÇALHOS */
+
+.client-history-header,
+.client-order-header {
+  background: linear-gradient(145deg, #EDE3D7, #DCCDBB) !important;
+  border-bottom: 1px solid #C6B39C !important;
+}
+
+.client-history-kicker {
+  color: #88633D !important;
+  letter-spacing: 1.5px;
+}
+
+.client-history-header h3,
+.client-order-header h3 {
+  color: #403127 !important;
+}
+
+.client-history-header p,
+.client-order-header p {
+  color: #746253 !important;
+}
+
+.client-history-close {
+  color: #493629 !important;
+  background: #DCCDBB !important;
+  border: 1px solid #C3B099 !important;
+}
+
+.client-history-close:hover {
+  color: #FFF8ED !important;
+  background: #493629 !important;
+  border-color: #A9875E !important;
+}
+
+/* RESUMO FINANCEIRO */
+
+.client-history-summary {
+  background: #E9DED0 !important;
+  border-bottom: 1px solid #C6B39C !important;
+}
+
+.client-history-summary > div {
+  background: #F8F3EC !important;
+  border: 1px solid #D5C3AE !important;
+  border-radius: 10px;
+}
+
+.client-history-summary small,
+.client-sale-values small,
+.client-installment-grid small {
+  color: #806C58 !important;
+}
+
+.client-history-summary strong {
+  color: #493629 !important;
+}
+
+/* LISTA DE PEDIDOS */
+
+.client-history-content,
+.client-order-content {
+  background: #F5EEE5 !important;
+}
+
+.client-sale-card {
+  background: linear-gradient(145deg, #FFFDF9, #EDE3D7) !important;
+  border: 1px solid #C6B39C !important;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(64, 49, 39, .08);
+}
+
+.client-sale-card:hover {
+  border-color: #A9875E !important;
+}
+
+.client-sale-date {
+  color: #88633D !important;
+}
+
+.client-sale-top h4 {
+  color: #403127 !important;
+}
+
+.client-sale-top small {
+  color: #806C58 !important;
+}
+
+/* VALORES DO PEDIDO */
+
+.client-sale-values {
+  border-top: 1px solid #DCCDBB !important;
+  border-bottom: 1px solid #DCCDBB !important;
+}
+
+.client-sale-values strong {
+  color: #493629 !important;
+}
+
+.client-value-pending {
+  color: #A16207 !important;
+}
+
+/* BOTÃO VER PEDIDO */
+
+.client-sale-details-btn {
+  color: #FFF8ED !important;
+  background: linear-gradient(135deg, #493629, #6B5039) !important;
+  border: 1px solid #A9875E !important;
+  border-radius: 8px;
+}
+
+.client-sale-details-btn:hover {
+  color: #FFF8ED !important;
+  background: linear-gradient(135deg, #624A36, #80603E) !important;
+  border-color: #C6A16B !important;
+}
+
+/* STATUS DE PAGAMENTO */
+
+.client-sale-status.is-paid,
+.client-installment-status.is-paid {
+  color: #27613B !important;
+  background: #E2F0E3 !important;
+  border: 1px solid #B8D5B9 !important;
+}
+
+.client-sale-status.is-open,
+.client-installment-status.is-open {
+  color: #98600D !important;
+  background: #FFF1D8 !important;
+  border: 1px solid #E8CEA0 !important;
+}
+
+.client-sale-status.is-partial,
+.client-installment-status.is-partial {
+  color: #76552D !important;
+  background: #F3E7D3 !important;
+  border: 1px solid #DCC29A !important;
+}
+
+/* MODAL DO PEDIDO */
+
+.client-order-overlay {
+  background: rgba(35, 25, 17, .76) !important;
+}
+
+.client-order-status-line {
+  background: #F8F3EC !important;
+  border: 1px solid #D5C3AE !important;
+}
+
+.client-order-status-line > span {
+  color: #806C58 !important;
+}
+
+.client-order-section {
+  background: #FFFDF9 !important;
+  border: 1px solid #D5C3AE !important;
+  border-radius: 11px;
+}
+
+.client-order-section-heading h4 {
+  color: #6B5039 !important;
+}
+
+.client-order-section-heading span {
+  color: #806C58 !important;
+}
+
+/* PRODUTOS */
+
+.client-order-product {
+  border-top: 1px solid #E5D8C8 !important;
+}
+
+.client-order-product strong {
+  color: #493629 !important;
+}
+
+.client-order-product small {
+  color: #806C58 !important;
+}
+
+.client-order-product > strong:last-child {
+  color: #88633D !important;
+}
+
+/* RESUMO FINANCEIRO */
+
+.client-sale-finance-row {
+  color: #746253 !important;
+  border-bottom: 1px solid #E5D8C8 !important;
+}
+
+.client-sale-finance-row strong {
+  color: #493629 !important;
+}
+
+.client-sale-finance-row.total {
+  color: #6B5039 !important;
+}
+
+.client-sale-finance-row.total strong {
+  color: #88633D !important;
+  font-size: 16px;
+}
+
+.client-order-received {
+  color: #27613B !important;
+}
+
+/* PARCELAS */
+
+.client-installment-card {
+  background: #FFFDF9 !important;
+  border: 1px solid #D5C3AE !important;
+  border-radius: 11px;
+}
+
+.client-installment-top > strong,
+.client-installment-grid strong {
+  color: #493629 !important;
+}
+
+/* HISTÓRICO DE PAGAMENTOS */
+
+.client-payment-history,
+.client-order-payments {
+  background: #EDE3D7 !important;
+  border-radius: 9px;
+}
+
+.client-payment-history > strong,
+.client-order-payments > strong {
+  color: #6B5039 !important;
+}
+
+.client-payment-row {
+  border-top: 1px solid #D5C3AE !important;
+}
+
+.client-payment-row span {
+  color: #65513E !important;
+}
+
+.client-payment-row small {
+  color: #806C58 !important;
+}
+
+.client-payment-row strong {
+  color: #27613B !important;
+}
+
+/* BOTÃO DE RECEBIMENTO */
+
+.client-receive-btn {
+  color: #FFF8ED !important;
+  background: linear-gradient(135deg, #356644, #244D32) !important;
+  border: 1px solid #356644 !important;
+  border-radius: 8px;
+}
+
+.client-receive-btn:hover {
+  background: #244D32 !important;
+}
+
+/* AVISOS */
+
+.client-no-payments,
+.client-no-installments {
+  color: #746253 !important;
+  background: #EDE3D7 !important;
+}
+
+.client-installment-paid {
+  color: #27613B !important;
+}
+
+.client-history-empty {
+  color: #806C58 !important;
+}
+
+.client-history-empty span {
+  color: #A9875E !important;
+}
+
+.client-history-empty strong {
+  color: #493629 !important;
+}
+
+.client-history-empty p {
+  color: #806C58 !important;
+}

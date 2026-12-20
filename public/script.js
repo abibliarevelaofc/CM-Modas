@@ -3079,21 +3079,20 @@ function renderClients() {
   populateClientSelect();
 }
 
-
-function renderClientHistory(id, expandedSaleId = null){
+function renderClientHistory(id, expandedSaleId = null) {
   const c = clients.find(x => String(x.id) === String(id));
-  if(!c) return;
+  if (!c) return;
 
   const root = $("#clientHistory");
-  if(!root) return;
+  if (!root) return;
 
   const items = sales
     .filter(s => String(s.clientId) === String(id))
     .slice()
-    .sort((a,b) => new Date(b.date) - new Date(a.date));
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   const dateFormat = value => {
-    if(!value) return "Data não registrada";
+    if (!value) return "Data não registrada";
 
     const date = new Date(
       String(value).length === 10 ? value + "T12:00:00" : value
@@ -3105,7 +3104,7 @@ function renderClientHistory(id, expandedSaleId = null){
   };
 
   const paymentDate = value => {
-    if(!value) return "Data não registrada";
+    if (!value) return "Data não registrada";
 
     const date = new Date(value);
 
@@ -3118,35 +3117,66 @@ function renderClientHistory(id, expandedSaleId = null){
     return Number(sale.entry || 0) +
       installments
         .filter(i => String(i.saleId) === String(sale.id))
-        .reduce((sum,i) => sum + Number(i.paidAmount || 0), 0);
+        .reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
   };
 
   const saleBalance = sale => {
-    return Math.max(0, Number(sale.total || 0) - saleReceived(sale));
+    return Math.max(
+      0,
+      Number(sale.total || 0) - saleReceived(sale)
+    );
   };
 
   const saleInstallments = sale => {
     return installments
       .filter(i => String(i.saleId) === String(sale.id))
-      .sort((a,b) => {
-        if(!a.dueDate) return 1;
-        if(!b.dueDate) return -1;
+      .sort((a, b) => {
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
         return String(a.dueDate).localeCompare(String(b.dueDate));
       });
+  };
+
+  const selectedSale = expandedSaleId
+    ? items.find(s => String(s.id) === String(expandedSaleId))
+    : null;
+
+  const totalPurchased = items.reduce(
+    (sum, sale) => sum + Number(sale.total || 0),
+    0
+  );
+
+  const totalReceived = items.reduce(
+    (sum, sale) => sum + saleReceived(sale),
+    0
+  );
+
+  const totalPending = items.reduce(
+    (sum, sale) => sum + saleBalance(sale),
+    0
+  );
+
+  const saleStatus = sale => {
+    const received = saleReceived(sale);
+    const balance = saleBalance(sale);
+
+    if (balance <= 0.009) return "QUITADA";
+    if (received > 0) return "PAGAMENTO PARCIAL";
+    return "AGUARDANDO PAGAMENTO";
   };
 
   root.hidden = false;
   root.classList.add("client-history-overlay");
 
   root.innerHTML = `
-    <div class="client-history-modal" role="dialog" aria-modal="true"
-         aria-label="Histórico do cliente">
+    <div class="client-history-modal" role="dialog"
+         aria-modal="true" aria-label="Ficha do cliente">
 
       <div class="client-history-header">
         <div>
-          <span class="client-history-kicker">RELACIONAMENTO CM MODAS</span>
-          <h3>Histórico do cliente</h3>
-          <p>${esc(c.name)} · ${esc(c.phone || "")}</p>
+          <span class="client-history-kicker">CM MODAS · CLIENTES</span>
+          <h3>Ficha do cliente</h3>
+          <p>${esc(c.name)} · ${esc(c.phone || "Telefone não informado")}</p>
         </div>
 
         <button type="button" class="client-history-close"
@@ -3155,143 +3185,256 @@ function renderClientHistory(id, expandedSaleId = null){
 
       <div class="client-history-summary">
         <div>
-          <small>TOTAL DE COMPRAS</small>
+          <small>TOTAL DE PEDIDOS</small>
           <strong>${items.length}</strong>
         </div>
+
         <div>
           <small>TOTAL COMPRADO</small>
-          <strong>${money(items.reduce((sum,s) => sum + Number(s.total || 0),0))}</strong>
+          <strong>${money(totalPurchased)}</strong>
         </div>
+
         <div>
           <small>SALDO EM ABERTO</small>
-          <strong>${money(items.reduce((sum,s) => sum + saleBalance(s),0))}</strong>
+          <strong class="${totalPending > 0.009 ? "client-value-pending" : ""}">
+            ${money(totalPending)}
+          </strong>
         </div>
       </div>
 
       <div class="client-history-content">
+
         ${
           items.length
-          ? items.map(s => {
-              const received = saleReceived(s);
-              const balance = saleBalance(s);
-              const parts = saleInstallments(s);
-              const expanded = String(expandedSaleId) === String(s.id);
+            ? items.map(sale => {
+                const received = saleReceived(sale);
+                const balance = saleBalance(sale);
+                const products = (sale.items || [])
+                  .map(item =>
+                    `${esc(item.productName || item.name || "Produto")} (${Number(item.qty || 0)} un.)`
+                  )
+                  .join(", ") || esc(sale.productName || "Produto");
 
-              const products = (s.items || [])
-                .map(i => `${esc(i.productName)} (${Number(i.qty || 0)} un.)`)
-                .join(", ") || esc(s.productName || "Produto");
+                const paid = balance <= 0.009;
 
-              const status = balance <= 0.009
-                ? "QUITADA"
-                : received > 0
-                  ? "PAGAMENTO PARCIAL"
-                  : "AGUARDANDO PAGAMENTO";
+                return `
+                  <article class="client-sale-card">
+
+                    <div class="client-sale-top">
+                      <div class="client-sale-identification">
+                        <span class="client-sale-date">
+                          ${dateFormat(sale.date)}
+                        </span>
+
+                        <h4>${products}</h4>
+
+                        <small>Pedido nº ${esc(String(sale.id))}</small>
+                      </div>
+
+                      <span class="client-sale-status ${paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"}">
+                        ${saleStatus(sale)}
+                      </span>
+                    </div>
+
+                    <div class="client-sale-values">
+                      <div>
+                        <small>VALOR DO PEDIDO</small>
+                        <strong>${money(sale.total)}</strong>
+                      </div>
+
+                      <div>
+                        <small>RECEBIDO</small>
+                        <strong>${money(received)}</strong>
+                      </div>
+
+                      <div>
+                        <small>SALDO</small>
+                        <strong class="${balance > 0.009 ? "client-value-pending" : ""}">
+                          ${money(balance)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <button type="button"
+                      class="client-sale-details-btn"
+                      data-client-sale-details="${esc(String(sale.id))}">
+                      <span>VER PEDIDO</span>
+                      <span class="client-sale-details-arrow">→</span>
+                    </button>
+
+                  </article>
+                `;
+              }).join("")
+            : `
+              <div class="client-history-empty">
+                <span>▤</span>
+                <strong>Nenhum pedido registrado</strong>
+                <p>As compras realizadas para este cliente aparecerão aqui.</p>
+              </div>
+            `
+        }
+
+      </div>
+    </div>
+
+    ${
+      selectedSale
+        ? (() => {
+            const sale = selectedSale;
+            const parts = saleInstallments(sale);
+            const received = saleReceived(sale);
+            const balance = saleBalance(sale);
+            const paid = balance <= 0.009;
+
+            const saleProducts = (sale.items || []).map(item => {
+              const qty = Number(item.qty || 0);
+              const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
+              const lineTotal = Number(
+                item.total ?? (qty * unitPrice)
+              );
 
               return `
-                <article class="client-sale-card">
-                  <div class="client-sale-top">
+                <div class="client-order-product">
+                  <div>
+                    <strong>${esc(item.productName || item.name || "Produto")}</strong>
+                    <small>${qty} unidade(s) × ${money(unitPrice)}</small>
+                  </div>
+                  <strong>${money(lineTotal)}</strong>
+                </div>
+              `;
+            }).join("");
+
+            const entryPayments = Array.isArray(sale.payments)
+              ? sale.payments
+              : [];
+
+            return `
+              <div class="client-order-overlay"
+                   data-close-order-backdrop>
+
+                <div class="client-order-modal" role="dialog"
+                     aria-modal="true" aria-label="Detalhes do pedido">
+
+                  <div class="client-order-header">
                     <div>
-                      <span class="client-sale-date">${dateFormat(s.date)}</span>
-                      <h4>${products}</h4>
-                      <small>Venda ${esc(String(s.id))}</small>
+                      <span class="client-history-kicker">CM MODAS · PEDIDO</span>
+                      <h3>Detalhes do pedido</h3>
+                      <p>Pedido nº ${esc(String(sale.id))} · ${dateFormat(sale.date)}</p>
                     </div>
 
-                    <span class="client-sale-status ${balance <= 0.009 ? "is-paid" : "is-open"}">
-                      ${status}
-                    </span>
+                    <button type="button"
+                      class="client-history-close"
+                      data-close-order aria-label="Fechar">×</button>
                   </div>
 
-                  <div class="client-sale-values">
-                    <div>
-                      <small>VALOR DA VENDA</small>
-                      <strong>${money(s.total)}</strong>
-                    </div>
-                    <div>
-                      <small>RECEBIDO</small>
-                      <strong>${money(received)}</strong>
-                    </div>
-                    <div>
-                      <small>EM ABERTO</small>
-                      <strong class="${balance > 0.009 ? "client-value-pending" : ""}">
-                        ${money(balance)}
+                  <div class="client-order-content">
+
+                    <div class="client-order-status-line">
+                      <span>SITUAÇÃO DO PEDIDO</span>
+                      <strong class="client-sale-status ${paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"}">
+                        ${saleStatus(sale)}
                       </strong>
                     </div>
-                  </div>
 
-                  <button type="button"
-                    class="client-sale-details-btn"
-                    data-client-sale-details="${esc(String(s.id))}">
-                    ${expanded ? "OCULTAR DETALHES" : "VER PARCELAS E PAGAMENTOS"}
-                    <span>${expanded ? "−" : "+"}</span>
-                  </button>
+                    <section class="client-order-section">
+                      <div class="client-order-section-heading">
+                        <h4>Produtos do pedido</h4>
+                        <span>${(sale.items || []).length || 1} item(ns)</span>
+                      </div>
 
-                  ${
-                    expanded
-                    ? `
-                      <div class="client-sale-details">
+                      ${
+                        saleProducts ||
+                        `
+                          <div class="client-order-product">
+                            <div>
+                              <strong>${esc(sale.productName || "Produto")}</strong>
+                              <small>Produto registrado na venda</small>
+                            </div>
+                            <strong>${money(sale.total)}</strong>
+                          </div>
+                        `
+                      }
+                    </section>
 
-                        <div class="client-sale-section-title">
-                          <strong>Resumo financeiro</strong>
-                          <span>${parts.length} parcela(s)</span>
-                        </div>
+                    <section class="client-order-section">
+                      <div class="client-order-section-heading">
+                        <h4>Resumo financeiro</h4>
+                      </div>
 
-                        <div class="client-sale-finance-row">
-                          <span>Subtotal</span>
-                          <strong>${money(s.subtotal ?? s.total)}</strong>
-                        </div>
+                      <div class="client-sale-finance-row">
+                        <span>Subtotal</span>
+                        <strong>${money(sale.subtotal ?? sale.total)}</strong>
+                      </div>
 
-                        <div class="client-sale-finance-row">
-                          <span>Desconto</span>
-                          <strong>${money(s.discount || 0)}</strong>
-                        </div>
+                      <div class="client-sale-finance-row">
+                        <span>Desconto</span>
+                        <strong>${money(sale.discount || 0)}</strong>
+                      </div>
 
-                        <div class="client-sale-finance-row">
-                          <span>Entrada recebida</span>
-                          <strong>${money(s.entry || 0)}</strong>
-                        </div>
+                      <div class="client-sale-finance-row">
+                        <span>Total do pedido</span>
+                        <strong>${money(sale.total)}</strong>
+                      </div>
 
-                        <div class="client-sale-finance-row total">
-                          <span>Saldo restante</span>
-                          <strong>${money(balance)}</strong>
-                        </div>
+                      <div class="client-sale-finance-row">
+                        <span>Entrada recebida</span>
+                        <strong>${money(sale.entry || 0)}</strong>
+                      </div>
 
-                        ${
-                          Number(s.entry || 0) > 0
-                          ? `
-                            <div class="client-payment-history">
-                              <strong>Entrada da venda</strong>
-                              ${
-                                (Array.isArray(s.payments) && s.payments.length)
-                                ? s.payments.map(p => `
+                      <div class="client-sale-finance-row">
+                        <span>Total recebido</span>
+                        <strong class="client-order-received">${money(received)}</strong>
+                      </div>
+
+                      <div class="client-sale-finance-row total">
+                        <span>Saldo pendente</span>
+                        <strong>${money(balance)}</strong>
+                      </div>
+                    </section>
+
+                    ${
+                      Number(sale.entry || 0) > 0
+                        ? `
+                          <section class="client-order-section">
+                            <div class="client-order-section-heading">
+                              <h4>Registro da entrada</h4>
+                            </div>
+
+                            ${
+                              entryPayments.length
+                                ? entryPayments.map(payment => `
                                     <div class="client-payment-row">
-                                      <span>${esc(p.description || "Entrada da venda")}</span>
-                                      <small>${paymentDate(p.date)}</small>
-                                      <strong>${money(p.amount)}</strong>
+                                      <span>${esc(payment.description || "Entrada da venda")}</span>
+                                      <small>${paymentDate(payment.date)}</small>
+                                      <strong>${money(payment.amount)}</strong>
                                     </div>
                                   `).join("")
                                 : `
                                   <div class="client-payment-row">
                                     <span>Entrada registrada</span>
-                                    <small>${dateFormat(s.date)}</small>
-                                    <strong>${money(s.entry)}</strong>
+                                    <small>${dateFormat(sale.date)}</small>
+                                    <strong>${money(sale.entry)}</strong>
                                   </div>
                                 `
-                              }
-                            </div>
-                          `
-                          : ""
-                        }
+                            }
+                          </section>
+                        `
+                        : ""
+                    }
 
-                        <div class="client-sale-section-title client-installments-heading">
-                          <strong>Parcelas e recebimentos</strong>
-                        </div>
+                    <section class="client-order-section">
+                      <div class="client-order-section-heading">
+                        <h4>Parcelas e pagamentos</h4>
+                        <span>${parts.length} parcela(s)</span>
+                      </div>
 
-                        ${
-                          parts.length
-                          ? parts.map((part,index) => {
+                      ${
+                        parts.length
+                          ? parts.map((part, index) => {
                               const partBalance = Math.max(
                                 0,
-                                Number(part.amount || 0) - Number(part.paidAmount || 0)
+                                Number(part.amount || 0) -
+                                Number(part.paidAmount || 0)
                               );
 
                               const partPaid = partBalance <= 0.009;
@@ -3303,15 +3446,23 @@ function renderClientHistory(id, expandedSaleId = null){
                                 ? "PAGA"
                                 : dueStatus(part) === "late"
                                   ? "ATRASADA"
-                                  : part.paidAmount > 0
+                                  : Number(part.paidAmount || 0) > 0
                                     ? "PARCIAL"
                                     : "EM ABERTO";
 
                               return `
                                 <div class="client-installment-card">
+
                                   <div class="client-installment-top">
                                     <strong>Parcela ${index + 1}</strong>
-                                    <span class="client-installment-status ${partPaid ? "is-paid" : "is-open"}">
+
+                                    <span class="client-installment-status ${
+                                      partPaid
+                                        ? "is-paid"
+                                        : Number(part.paidAmount || 0) > 0
+                                          ? "is-partial"
+                                          : "is-open"
+                                    }">
                                       ${partStatus}
                                     </span>
                                   </div>
@@ -3321,14 +3472,17 @@ function renderClientHistory(id, expandedSaleId = null){
                                       <small>VENCIMENTO</small>
                                       <strong>${part.dueDate ? dateFormat(part.dueDate) : "Sem vencimento"}</strong>
                                     </div>
+
                                     <div>
                                       <small>VALOR</small>
                                       <strong>${money(part.amount)}</strong>
                                     </div>
+
                                     <div>
                                       <small>RECEBIDO</small>
                                       <strong>${money(part.paidAmount || 0)}</strong>
                                     </div>
+
                                     <div>
                                       <small>SALDO</small>
                                       <strong class="${partBalance > 0.009 ? "client-value-pending" : ""}">
@@ -3337,91 +3491,106 @@ function renderClientHistory(id, expandedSaleId = null){
                                     </div>
                                   </div>
 
-                                  ${
-                                    partPayments.length
-                                    ? `
-                                      <div class="client-payment-history">
-                                        <strong>Pagamentos realizados</strong>
-                                        ${partPayments.map(p => `
-                                          <div class="client-payment-row">
-                                            <span>Recebimento</span>
-                                            <small>${paymentDate(p.date)}</small>
-                                            <strong>${money(p.amount)}</strong>
+                                  <div class="client-order-payments">
+                                    <strong>Pagamentos realizados</strong>
+
+                                    ${
+                                      partPayments.length
+                                        ? partPayments.map(payment => `
+                                            <div class="client-payment-row">
+                                              <span>Recebimento</span>
+                                              <small>${paymentDate(payment.date)}</small>
+                                              <strong>${money(payment.amount)}</strong>
+                                            </div>
+                                          `).join("")
+                                        : `
+                                          <div class="client-no-payments">
+                                            Nenhum pagamento registrado nesta parcela.
                                           </div>
-                                        `).join("")}
-                                      </div>
-                                    `
-                                    : `
-                                      <div class="client-no-payments">
-                                        Nenhum pagamento registrado nesta parcela.
-                                      </div>
-                                    `
-                                  }
+                                        `
+                                    }
+                                  </div>
 
                                   ${
                                     !partPaid
-                                    ? `
-                                      <button type="button"
-                                        class="client-receive-btn"
-                                        data-client-pay="${esc(String(part.id))}">
-                                        REGISTRAR RECEBIMENTO
-                                      </button>
-                                    `
-                                    : `<div class="client-installment-paid">✓ Parcela totalmente quitada</div>`
+                                      ? `
+                                        <button type="button"
+                                          class="client-receive-btn"
+                                          data-client-pay="${esc(String(part.id))}">
+                                          REGISTRAR RECEBIMENTO
+                                        </button>
+                                      `
+                                      : `
+                                        <div class="client-installment-paid">
+                                          ✓ Parcela totalmente quitada
+                                        </div>
+                                      `
                                   }
+
                                 </div>
                               `;
                             }).join("")
                           : `
                             <div class="client-no-installments">
                               Esta venda não possui parcelas cadastradas.
-                              ${balance <= 0.009 ? "Venda totalmente recebida." : "Saldo pendente: " + money(balance)}
+                              ${
+                                paid
+                                  ? "Venda totalmente recebida."
+                                  : "Saldo pendente: " + money(balance)
+                              }
                             </div>
                           `
-                        }
-                      </div>
-                    `
-                    : ""
-                  }
-                </article>
-              `;
-            }).join("")
-          : `
-            <div class="client-history-empty">
-              <span>▤</span>
-              <strong>Nenhuma compra registrada</strong>
-              <p>As vendas realizadas para este cliente aparecerão aqui.</p>
-            </div>
-          `
-        }
-      </div>
-    </div>
+                      }
+                    </section>
+
+                  </div>
+                </div>
+              </div>
+            `;
+          })()
+        : ""
+    }
   `;
 
-  // FECHAR MODAL
+  // FECHAR A FICHA DO CLIENTE
   root.querySelector("[data-close-client-history]").onclick = () => {
     root.hidden = true;
     root.classList.remove("client-history-overlay");
   };
 
-  // FECHAR AO CLICAR NO FUNDO
-  root.onclick = e => {
-    if(e.target === root){
+  // FECHAR A FICHA AO CLICAR NO FUNDO
+  root.onclick = event => {
+    if (event.target === root) {
       root.hidden = true;
       root.classList.remove("client-history-overlay");
     }
   };
 
-  // ABRIR OU RECOLHER DETALHES DE UMA VENDA
+  // ABRIR O MODAL INDIVIDUAL DO PEDIDO
   root.querySelectorAll("[data-client-sale-details]").forEach(button => {
     button.onclick = () => {
-      const saleId = button.dataset.clientSaleDetails;
-      renderClientHistory(
-        id,
-        String(expandedSaleId) === String(saleId) ? null : saleId
-      );
+      renderClientHistory(id, button.dataset.clientSaleDetails);
     };
   });
+
+  // FECHAR O MODAL DO PEDIDO E VOLTAR À FICHA
+  const closeOrder = () => {
+    renderClientHistory(id);
+  };
+
+  root.querySelector("[data-close-order]")?.addEventListener(
+    "click",
+    closeOrder
+  );
+
+  root.querySelector("[data-close-order-backdrop]")?.addEventListener(
+    "click",
+    event => {
+      if (event.target === event.currentTarget) {
+        closeOrder();
+      }
+    }
+  );
 
   // REGISTRAR RECEBIMENTO PELO MESMO FLUXO DO FINANCEIRO
   root.querySelectorAll("[data-client-pay]").forEach(button => {
@@ -3432,14 +3601,14 @@ function renderClientHistory(id, expandedSaleId = null){
 
       if (!item) return;
 
-      const balance = Math.max(
+      const paymentBalance = Math.max(
         0,
         Number(item.amount || 0) - Number(item.paidAmount || 0)
       );
 
       const raw = prompt(
-        "Valor recebido agora. Saldo: " + money(balance),
-        balance.toFixed(2)
+        "Valor recebido agora. Saldo: " + money(paymentBalance),
+        paymentBalance.toFixed(2)
       );
 
       if (raw === null) return;
@@ -3453,7 +3622,7 @@ function renderClientHistory(id, expandedSaleId = null){
       if (
         !Number.isFinite(amount) ||
         amount <= 0 ||
-        amount > balance + 0.001
+        amount > paymentBalance + 0.001
       ) {
         toastMsg("Informe um valor válido dentro do saldo.");
         return;
@@ -3465,7 +3634,9 @@ function renderClientHistory(id, expandedSaleId = null){
         await registerInstallmentPayment(item, amount);
       } catch (error) {
         console.error("Erro ao registrar recebimento:", error);
-        toastMsg(error.message || "Não foi possível registrar o recebimento.");
+        toastMsg(
+          error.message || "Não foi possível registrar o recebimento."
+        );
         button.disabled = false;
         return;
       }
@@ -3484,7 +3655,6 @@ function renderClientHistory(id, expandedSaleId = null){
     };
   });
 }
-
 
 
 // ============================================================
@@ -3640,35 +3810,104 @@ function closeSaleProductPicker(){
   document.body.classList.remove("sale-picker-open");
 }
 
+
 /* ============================================================
-   IMAGEM DO PRODUTO
-   Utiliza as fotos cadastradas nas cores da peça
+   IMAGENS DOS PRODUTOS — CATÁLOGO DE VENDAS
 ============================================================ */
 
-function getSaleProductImage(product){
+const saleImageRequests = new Map();
+let salePickerRenderVersion = 0;
 
-  if(!product) return "";
+async function loadSaleProductImages(product) {
+  if (!product || !product.id) return [];
 
-  const colors = Array.isArray(product.colors)
+  const existingColors = Array.isArray(product.colors)
     ? product.colors
     : [];
 
-  const colorWithImage = colors.find(color =>
-    color.image && String(color.image).trim()
-  );
+  if (existingColors.some(color =>
+    typeof color?.image === "string" &&
+    color.image.trim() !== ""
+  )) {
+    return existingColors;
+  }
 
-  return colorWithImage?.image || "";
+  const key = String(product.id);
+
+  // Reaproveita uma requisição já iniciada.
+  if (saleImageRequests.has(key)) {
+    return saleImageRequests.get(key);
+  }
+
+  const request = (async () => {
+    try {
+      const response = await fetch(
+        `/api/products/${encodeURIComponent(key)}/images`,
+        {
+          method: "GET",
+          cache: "no-store"
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Erro HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      const colors = Array.isArray(data.colors)
+        ? data.colors.map(color => ({
+            name: String(color?.name || "Cor"),
+            image: typeof color?.image === "string"
+              ? color.image
+              : "",
+            soldOut: Boolean(color?.soldOut)
+          }))
+        : [];
+
+      product.colors = colors;
+
+      return colors;
+
+    } catch (error) {
+      console.error(
+        `Erro ao carregar fotos do produto ${key}:`,
+        error
+      );
+
+      // Permite tentar novamente se houver falha.
+      saleImageRequests.delete(key);
+
+      return [];
+    }
+  })();
+
+  saleImageRequests.set(key, request);
+
+  return request;
+}
+
+function getSaleProductImage(product) {
+  const colors = Array.isArray(product?.colors)
+    ? product.colors
+    : [];
+
+  return colors.find(color =>
+    typeof color?.image === "string" &&
+    color.image.trim()
+  )?.image || "";
 }
 
 /* ============================================================
-   RENDERIZAR CATÁLOGO
+   RENDERIZAR CATÁLOGO DE VENDAS
 ============================================================ */
 
-function renderSaleProductPicker(){
-
+async function renderSaleProductPicker() {
   const root = $("#saleProductResults");
 
-  if(!root) return;
+  if (!root) return;
+
+  const renderVersion = ++salePickerRenderVersion;
 
   const search = (
     $("#saleProductSearch")?.value || ""
@@ -3681,7 +3920,6 @@ function renderSaleProductPicker(){
       String(product.gender || "").toLowerCase() === salePickerGender
     )
     .filter(product => {
-
       const text = [
         product.name,
         product.category,
@@ -3691,22 +3929,15 @@ function renderSaleProductPicker(){
       return text.includes(search);
     });
 
-  /* ATUALIZAR ABA ATIVA */
-
   document.querySelectorAll("[data-sale-gender]")
     .forEach(button => {
-
       button.classList.toggle(
         "active",
         button.dataset.saleGender === salePickerGender
       );
-
     });
 
-  /* NENHUM PRODUTO */
-
-  if(!filtered.length){
-
+  if (!filtered.length) {
     root.innerHTML = `
       <div class="sale-picker-empty">
         <span>⌕</span>
@@ -3714,155 +3945,154 @@ function renderSaleProductPicker(){
         <small>Experimente outra pesquisa ou coleção.</small>
       </div>
     `;
-
     return;
   }
 
-  /* AGRUPAR POR CATEGORIA */
-
+  // Mostra os produtos imediatamente, sem esperar as fotos.
   const categories = {};
 
   filtered.forEach(product => {
+    const category = String(product.category || "Outros").trim();
 
-    const category = String(
-      product.category || "Outros"
-    ).trim();
-
-    if(!categories[category]){
+    if (!categories[category]) {
       categories[category] = [];
     }
 
     categories[category].push(product);
-
   });
-
-  /* CONSTRUIR CATÁLOGO */
 
   root.innerHTML = Object.entries(categories)
     .sort(([a], [b]) => a.localeCompare(b, "pt-BR"))
-    .map(([category, items]) => {
+    .map(([category, items]) => `
+      <section class="sale-picker-category">
 
-      return `
-        <section class="sale-picker-category">
+        <div class="sale-picker-category-heading">
+          <h4>${esc(category)}</h4>
+          <span>
+            ${items.length}
+            ${items.length === 1 ? "PEÇA" : "PEÇAS"}
+          </span>
+        </div>
 
-          <div class="sale-picker-category-heading">
-            <h4>${esc(category)}</h4>
+        <div class="sale-picker-grid">
 
-            <span>
-              ${items.length}
-              ${items.length === 1 ? "PEÇA" : "PEÇAS"}
-            </span>
-          </div>
+          ${items.map(product => {
+            const photo = getSaleProductImage(product);
+            const stock = Number(localStock(product) || 0);
 
-          <div class="sale-picker-grid">
+            const selected =
+              String($("#saleProduct")?.value) ===
+              String(product.id);
 
-            ${items.map(product => {
+            return `
+              <button
+                type="button"
+                class="sale-picker-product ${
+                  selected ? "selected" : ""
+                } ${stock <= 0 ? "out-of-stock" : ""}"
+                data-sale-product-id="${esc(product.id)}"
+                ${stock <= 0 ? "disabled" : ""}
+              >
 
-              const photo = getSaleProductImage(product);
-
-              const stock = Number(localStock(product) || 0);
-
-              const selected =
-                String($("#saleProduct")?.value) ===
-                String(product.id);
-
-              return `
-                <button
-                  type="button"
-
-                  class="sale-picker-product ${
-                    selected ? "selected" : ""
-                  } ${stock <= 0 ? "out-of-stock" : ""}"
-
-                  data-sale-product-id="${esc(product.id)}"
-
-                  ${stock <= 0 ? "disabled" : ""}
+                <div
+                  class="sale-picker-photo"
+                  data-sale-photo-product-id="${esc(product.id)}"
                 >
 
-                  <div class="sale-picker-photo">
+                  ${
+                    photo
+                      ? `
+                        <img
+                          src="${esc(photo)}"
+                          alt="${esc(product.name)}"
+                          loading="lazy"
+                        >
+                      `
+                      : `
+                        <div class="sale-picker-no-photo">
+                          <span>CM</span>
+                          <small>SEM FOTO</small>
+                        </div>
+                      `
+                  }
 
-                    ${
-                      photo
-                        ? `
-                          <img
-                            src="${esc(photo)}"
-                            alt="${esc(product.name)}"
-                            loading="lazy"
-                          >
-                        `
-                        : `
-                          <div class="sale-picker-no-photo">
-                            <span>CM</span>
-                            <small>SEM FOTO</small>
-                          </div>
-                        `
-                    }
+                  ${
+                    stock <= 0
+                      ? `<span class="sale-picker-stock-badge">ESGOTADO</span>`
+                      : `<span class="sale-picker-stock-badge available">DISPONÍVEL</span>`
+                  }
 
-                    ${
-                      stock <= 0
-                        ? `
-                          <span class="sale-picker-stock-badge">
-                            ESGOTADO
-                          </span>
-                        `
-                        : `
-                          <span class="sale-picker-stock-badge available">
-                            DISPONÍVEL
-                          </span>
-                        `
-                    }
+                </div>
 
-                  </div>
-
-                  <div class="sale-picker-product-info">
-
-                    <strong>${esc(product.name)}</strong>
-
-                    <span class="sale-picker-price">
-                      ${money(product.price)}
-                    </span>
-
-                    <small>
-                      Estoque: ${stock} unidade(s)
-                    </small>
-
-                  </div>
-
-                  <span class="sale-picker-select-indicator">
-                    ${
-                      selected
-                        ? "✓ SELECIONADO"
-                        : "＋ SELECIONAR"
-                    }
+                <div class="sale-picker-product-info">
+                  <strong>${esc(product.name)}</strong>
+                  <span class="sale-picker-price">
+                    ${money(product.price)}
                   </span>
+                  <small>Estoque: ${stock} unidade(s)</small>
+                </div>
 
-                </button>
-              `;
+                <span class="sale-picker-select-indicator">
+                  ${selected ? "✓ SELECIONADO" : "＋ SELECIONAR"}
+                </span>
 
-            }).join("")}
+              </button>
+            `;
+          }).join("")}
 
-          </div>
+        </div>
+      </section>
+    `).join("");
 
-        </section>
-      `;
-
-    }).join("");
-
-  /* EVENTOS DOS PRODUTOS */
-
+  // Seleção dos produtos continua funcionando normalmente.
   root.querySelectorAll("[data-sale-product-id]")
     .forEach(button => {
-
       button.addEventListener("click", () => {
-
-        selectSaleProduct(
-          button.dataset.saleProductId
-        );
-
+        selectSaleProduct(button.dataset.saleProductId);
       });
-
     });
 
+  // Carrega as fotos em segundo plano, sem bloquear o catálogo.
+  filtered.forEach(product => {
+    if (getSaleProductImage(product)) return;
+
+    loadSaleProductImages(product).then(colors => {
+      if (!colors.length) return;
+
+      // Não atualiza uma aba ou pesquisa que já foi substituída.
+      if (renderVersion !== salePickerRenderVersion) return;
+
+      const image = colors.find(color =>
+        typeof color.image === "string" &&
+        color.image.trim()
+      )?.image;
+
+      if (!image) return;
+
+      const photoContainers = root.querySelectorAll(
+        "[data-sale-photo-product-id]"
+      );
+
+      const container = Array.from(photoContainers).find(element =>
+        element.dataset.salePhotoProductId === String(product.id)
+      );
+
+      if (!container) return;
+
+      const placeholder = container.querySelector(
+        ".sale-picker-no-photo"
+      );
+
+      if (!placeholder) return;
+
+      const img = document.createElement("img");
+      img.src = image;
+      img.alt = product.name || "Foto do produto";
+      img.loading = "lazy";
+
+      placeholder.replaceWith(img);
+    });
+  });
 }
 
 /* ============================================================
@@ -4808,7 +5038,23 @@ function renderSales(){
 
   const type = $("#salesTypeFilter")?.value || "all";
 
-  const list = sales.slice().reverse().filter(s => {
+  const list = sales
+  .slice()
+  .sort((a, b) => {
+    const dateA = new Date(a.date).getTime();
+    const dateB = new Date(b.date).getTime();
+
+    // Primeiro compara a data da venda.
+    if (Number.isFinite(dateA) && Number.isFinite(dateB)) {
+      if (dateB !== dateA) {
+        return dateB - dateA;
+      }
+    }
+
+    // Em caso de empate ou data inválida, usa o ID.
+    return Number(b.id || 0) - Number(a.id || 0);
+  })
+  .filter(s => {
     const text = [
       s.clientName,
       s.productName,
@@ -4843,10 +5089,18 @@ function renderSales(){
           </small>
         </div>
 
-        <div class="data-row-main">
+                <div class="data-row-main">
           <strong>${money(s.total)}</strong>
           <small>Recebido: ${money(received)}</small>
           <small>Em aberto: ${money(pending)}</small>
+
+          ${
+            pending <= 0.009
+              ? `<span class="finance-paid-label">✓ PAGA</span>`
+              : received > 0
+                ? `<span class="finance-partial-label">◷ PAGAMENTO PARCIAL</span>`
+                : `<span class="finance-pending-label">● PENDENTE</span>`
+          }
         </div>
 
         <button type="button" data-sale-details="${esc(s.id)}">
@@ -4863,32 +5117,143 @@ function renderSales(){
       const sale = sales.find(s => s.id === button.dataset.saleDetails);
       if(!sale) return;
 
-      const details = $("#saleDetails");
-      if(!details) return;
+      // CALCULAR RECEBIMENTOS DA VENDA
+      const received = Number(sale.entry || 0) +
+        installments
+          .filter(i => String(i.saleId) === String(sale.id))
+          .reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
+
+      const pending = Math.max(
+        0,
+        Number(sale.total || 0) - received
+      );
 
       const products = (sale.items || []).map(i => `
-        <div class="data-row">
-          <div class="data-row-main">
+        <div class="sale-modal-product">
+          <div>
             <strong>${esc(i.productName)}</strong>
-            <small>
-              ${i.qty} × ${money(i.unitPrice)}
-            </small>
+            <small>${i.qty} × ${money(i.unitPrice)}</small>
           </div>
           <strong>${money(i.qty * i.unitPrice)}</strong>
         </div>
-      `).join("");
-
-      details.innerHTML = `
-        <h3>Detalhes da venda</h3>
-        <p><strong>${esc(sale.clientName || "Venda direta")}</strong></p>
-        ${products}
-        <p>Subtotal: ${money(sale.subtotal ?? sale.total)}</p>
-        <p>Desconto: ${money(sale.discount || 0)}</p>
-        <p>Total: <strong>${money(sale.total)}</strong></p>
-        <p>Entrada: ${money(sale.entry || 0)}</p>
+      `).join("") || `
+        <div class="sale-modal-product">
+          <div>
+            <strong>${esc(sale.productName || "Produto")}</strong>
+            <small>${sale.quantity || 1} unidade(s)</small>
+          </div>
+          <strong>${money(sale.total)}</strong>
+        </div>
       `;
 
-      details.scrollIntoView({behavior:"smooth", block:"nearest"});
+      // REMOVER MODAL ANTERIOR, SE EXISTIR
+      document.querySelector(".sale-details-overlay")?.remove();
+
+      // CRIAR MODAL
+      const modal = document.createElement("div");
+      modal.className = "sale-details-overlay";
+
+      modal.innerHTML = `
+        <div class="sale-details-modal">
+
+          <div class="sale-modal-header">
+            <div>
+              <small>HISTÓRICO DE VENDAS</small>
+              <h2>Detalhes da venda</h2>
+            </div>
+
+            <button type="button" class="sale-modal-close" aria-label="Fechar">
+              &times;
+            </button>
+          </div>
+
+          <div class="sale-modal-client">
+            <small>CLIENTE</small>
+            <strong>${esc(sale.clientName || "Venda direta")}</strong>
+            <span>
+              ${new Date(sale.date).toLocaleDateString("pt-BR")}
+              · ${sale.type === "direct" ? "Venda direta" : "Cliente cadastrado"}
+            </span>
+          </div>
+
+          <div class="sale-modal-section">
+            <h3>Produtos da venda</h3>
+            ${products}
+          </div>
+
+          <div class="sale-modal-summary">
+            <div>
+              <span>Subtotal</span>
+              <strong>${money(sale.subtotal ?? sale.total)}</strong>
+            </div>
+
+            <div>
+              <span>Desconto</span>
+              <strong>${money(sale.discount || 0)}</strong>
+            </div>
+
+            <div class="sale-modal-total">
+              <span>Total da venda</span>
+              <strong>${money(sale.total)}</strong>
+            </div>
+          </div>
+
+          <div class="sale-modal-payment">
+            <div>
+              <span>Entrada</span>
+              <strong>${money(sale.entry || 0)}</strong>
+            </div>
+
+            <div>
+              <span>Total recebido</span>
+              <strong>${money(received)}</strong>
+            </div>
+
+            <div>
+              <span>Saldo pendente</span>
+              <strong>${money(pending)}</strong>
+            </div>
+          </div>
+
+          <div class="sale-modal-status">
+            ${
+              pending <= 0.009
+                ? `<span class="finance-paid-label">✓ VENDA PAGA</span>`
+                : received > 0
+                  ? `<span class="finance-partial-label">◷ PAGAMENTO PARCIAL</span>`
+                  : `<span class="finance-pending-label">● PENDENTE</span>`
+            }
+          </div>
+
+          <button type="button" class="sale-modal-footer-close">
+            FECHAR DETALHES
+          </button>
+
+        </div>
+      `;
+
+      document.body.appendChild(modal);
+
+      const closeModal = () => {
+        modal.remove();
+        document.removeEventListener("keydown", handleEscape);
+      };
+
+      const handleEscape = (event) => {
+        if (event.key === "Escape") closeModal();
+      };
+
+      modal.querySelector(".sale-modal-close")
+        .addEventListener("click", closeModal);
+
+      modal.querySelector(".sale-modal-footer-close")
+        .addEventListener("click", closeModal);
+
+      modal.addEventListener("click", event => {
+        if (event.target === modal) closeModal();
+      });
+
+      document.addEventListener("keydown", handleEscape);
     });
   });
 }
