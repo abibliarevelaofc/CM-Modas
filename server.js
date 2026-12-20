@@ -1522,7 +1522,7 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
                 {
                   title: "CM MODAS",
                   body: "Uma pessoa acabou de entrar no seu catálogo!",
-                  url: "/ao-vivo.html"
+                  url: "/painel/"
                 }
               );
 
@@ -1723,6 +1723,54 @@ app.post(
     });
   })
 );
+
+
+
+// ========================================
+// CM MODAS — DETECTAR NOVAS VISITAS
+// CONSULTA EXCLUSIVA DO PAINEL ADMINISTRATIVO
+// ========================================
+
+app.get(
+  "/api/store-movement/new-visits",
+  requireAdminAnalytics,
+  asyncRoute(async (req, res) => {
+
+    const since = Number(req.query.since);
+
+    if (!Number.isFinite(since) || since <= 0) {
+      return res.status(400).json({
+        erro: "Data de consulta inválida."
+      });
+    }
+
+    const agora = new Date();
+
+    const visitas = await StoreVisitor.find({
+      firstSeen: {
+        $gt: new Date(since),
+        $lte: agora
+      }
+    })
+      .sort({ firstSeen: 1 })
+      .limit(100)
+      .select("_id firstSeen")
+      .lean();
+
+    res.set("Cache-Control", "no-store");
+
+    return res.json({
+      sucesso: true,
+      serverNow: agora.getTime(),
+      total: visitas.length,
+      visits: visitas.map(visita => ({
+        id: String(visita._id),
+        firstSeen: visita.firstSeen
+      }))
+    });
+  })
+);
+
 
 // ========================================
 // 4. CONSULTAR ESTATÍSTICAS DA LOJA

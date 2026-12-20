@@ -1,0 +1,748 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <meta name="theme-color" content="#090909">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CM Painel">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+  <title>CM MODAS | Painel Ao Vivo</title>
+
+  <!-- MANIFEST EXCLUSIVO DO APLICATIVO -->
+  <link rel="manifest" href="/painel/manifest-painel.json">
+
+  <!-- ÍCONE DO APLICATIVO -->
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+  <!-- FONTES -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- CSS ORIGINAL DO PAINEL -->
+  <link rel="stylesheet" href="/ao-vivo.css">
+
+  <style>
+    /* =====================================================
+       INSTALAÇÃO DO APLICATIVO CM MODAS
+    ===================================================== */
+
+    .painel-install-area {
+      width: 100%;
+      margin: 0 auto 22px;
+    }
+
+    .painel-install-card {
+      position: relative;
+      overflow: hidden;
+      padding: 19px;
+      border-radius: 16px;
+      border: 1px solid rgba(215,181,109,.28);
+      background:
+        radial-gradient(
+          circle at top right,
+          rgba(215,181,109,.13),
+          transparent 55%
+        ),
+        linear-gradient(145deg,#191713,#101010);
+
+      box-shadow:
+        0 12px 35px rgba(0,0,0,.28),
+        inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .painel-install-card::before {
+      content: "";
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      right: -55px;
+      top: -65px;
+      border: 1px solid rgba(215,181,109,.17);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 14px rgba(215,181,109,.025),
+        0 0 0 30px rgba(215,181,109,.018);
+      pointer-events: none;
+    }
+
+    .painel-install-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .painel-install-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #d7b56d;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .painel-install-card h2 {
+      margin: 0 0 6px;
+      color: #f2dda9;
+      font-family: "Playfair Display",serif;
+      font-size: 21px;
+      font-weight: 600;
+    }
+
+    .painel-install-card p {
+      margin: 0 0 15px;
+      color: #b9b1a4;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .painel-install-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 17px;
+      border: 1px solid #e0bf78;
+      border-radius: 10px;
+      background: linear-gradient(135deg,#f2dda9,#c69d51);
+      color: #17120a;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(215,181,109,.16);
+      transition: .2s ease;
+    }
+
+    .painel-install-button:active {
+      transform: scale(.98);
+    }
+
+    .painel-install-button[hidden] {
+      display: none !important;
+    }
+
+    .painel-install-help {
+      display: none;
+      margin-top: 12px !important;
+      padding: 11px;
+      border: 1px solid rgba(215,181,109,.2);
+      border-radius: 9px;
+      background: rgba(0,0,0,.22);
+      color: #e5d6b7 !important;
+      font-size: 10px !important;
+    }
+
+    .painel-install-help.visible {
+      display: block;
+    }
+
+    @media (max-width: 480px) {
+      .painel-install-card {
+        padding: 16px;
+      }
+
+      .painel-install-card h2 {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="painel">
+
+    <!-- =================================================
+         CABEÇALHO
+    ================================================== -->
+
+    <header class="topo">
+
+      <div class="logo">
+        CM <span>MODAS</span>
+      </div>
+
+      <div class="status-loja">
+        <span class="ponto-online"></span>
+        MONITORAMENTO AO VIVO
+      </div>
+
+      <h1>PAINEL <span>AO VIVO</span></h1>
+
+      <p>
+        Acompanhe o desempenho e o movimento da sua loja.
+      </p>
+
+    </header>
+
+
+    <!-- =================================================
+         INSTALAÇÃO DO APLICATIVO INDEPENDENTE
+    ================================================== -->
+
+    <section class="painel-install-area">
+
+      <div class="painel-install-card">
+
+        <div class="painel-install-content">
+
+          <span class="painel-install-label">
+            CM MODAS · APLICATIVO EXCLUSIVO
+          </span>
+
+          <h2>Tenha seu painel no celular</h2>
+
+          <p>
+            Instale o aplicativo da CM MODAS e acompanhe
+            o movimento da sua loja diretamente pela tela
+            inicial do celular.
+          </p>
+
+          <button
+            type="button"
+            id="installPainelBtn"
+            class="painel-install-button"
+            hidden
+          >
+            <span>↓</span>
+            INSTALAR PAINEL NO CELULAR
+          </button>
+
+          <p
+            id="installPainelHelp"
+            class="painel-install-help"
+            aria-live="polite"
+          ></p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         ACESSO ADMINISTRATIVO
+    ================================================== -->
+
+    <section class="card acesso-admin">
+
+      <div class="card-topo">
+        <span class="icone">♙</span>
+        <span class="etiqueta">ACESSO RESTRITO</span>
+      </div>
+
+      <h2>Acesso administrativo</h2>
+
+      <p>
+        Conecte-se para consultar os dados da sua loja.
+      </p>
+
+      <div class="acesso-linha">
+
+        <input
+          type="password"
+          id="adminKey"
+          placeholder="Sua chave administrativa"
+          autocomplete="current-password"
+        >
+
+        <button id="conectar" type="button">
+          CONECTAR
+        </button>
+
+      </div>
+
+      <p id="statusAcesso" class="status-push">
+        Aguardando autenticação.
+      </p>
+
+    </section>
+
+
+    <!-- =================================================
+         DESEMPENHO DA LOJA
+    ================================================== -->
+
+    <section class="area-desempenho">
+
+      <div class="section-heading">
+
+        <div>
+
+          <span class="section-kicker">
+            CM MODAS · DESEMPENHO
+          </span>
+
+          <h2>Movimento da loja</h2>
+
+          <p>
+            Indicadores atualizados automaticamente.
+          </p>
+
+        </div>
+
+        <span class="live-tag">
+          <i></i> AO VIVO
+        </span>
+
+      </div>
+
+
+      <!-- PERÍODO -->
+
+      <div class="movement-periods">
+
+        <button
+          class="movement-period active"
+          data-period="today"
+          type="button"
+        >
+          Hoje
+        </button>
+
+        <button
+          class="movement-period"
+          data-period="7d"
+          type="button"
+        >
+          7 dias
+        </button>
+
+        <button
+          class="movement-period"
+          data-period="30d"
+          type="button"
+        >
+          30 dias
+        </button>
+
+      </div>
+
+
+      <!-- INDICADORES -->
+
+      <div class="movement-stats-grid">
+
+        <article class="movement-stat-card">
+
+          <span>Acessos ao catálogo</span>
+
+          <strong id="movementVisits">0</strong>
+
+          <small>Visitantes registrados</small>
+
+        </article>
+
+
+        <article class="movement-stat-card destaque-online">
+
+          <span>Pessoas online</span>
+
+          <strong id="movementOnline">0</strong>
+
+          <small>Ativas nos últimos 75 segundos</small>
+
+        </article>
+
+
+        <article class="movement-stat-card">
+
+          <span>Tempo médio</span>
+
+          <strong id="movementAverage">0 min</strong>
+
+          <small>Permanência no catálogo</small>
+
+        </article>
+
+
+        <article class="movement-stat-card">
+
+          <span>Curtidas gerais</span>
+
+          <strong id="movementLikes">0</strong>
+
+          <small id="movementLikesClicks">
+            0 curtidas no período
+          </small>
+
+        </article>
+
+
+        <article class="movement-stat-card">
+
+          <span>Cliques no WhatsApp</span>
+
+          <strong id="movementWhatsapp">0</strong>
+
+          <small>Interesse dos clientes</small>
+
+        </article>
+
+
+        <article class="movement-stat-card">
+
+          <span>Cliques no carrinho</span>
+
+          <strong id="movementCart">0</strong>
+
+          <small>Interações com o carrinho</small>
+
+        </article>
+
+      </div>
+
+
+      <!-- =================================================
+           GRÁFICO
+      ================================================== -->
+
+      <article class="management-card movement-chart-card">
+
+        <div class="card-title-row">
+
+          <div>
+
+            <h3>Movimentação do catálogo</h3>
+
+            <p>
+              Acessos e interações por dia.
+            </p>
+
+          </div>
+
+          <span class="mini-tag">DADOS</span>
+
+        </div>
+
+        <div class="movement-chart-container">
+
+          <canvas id="movementChart"></canvas>
+
+          <div id="chartEmpty" class="chart-empty">
+            Aguardando dados do gráfico...
+          </div>
+
+        </div>
+
+        <div class="chart-legend">
+
+          <span>
+            <i class="legend-visits"></i>
+            Acessos
+          </span>
+
+          <span>
+            <i class="legend-likes"></i>
+            Curtidas
+          </span>
+
+          <span>
+            <i class="legend-whatsapp"></i>
+            WhatsApp
+          </span>
+
+          <span>
+            <i class="legend-cart"></i>
+            Carrinho
+          </span>
+
+        </div>
+
+      </article>
+
+
+      <!-- =================================================
+           TEMPO TOTAL
+      ================================================== -->
+
+      <article class="management-card movement-duration-card">
+
+        <div>
+
+          <h3>Tempo de permanência</h3>
+
+          <p>
+            Total acumulado de visualização dos visitantes.
+          </p>
+
+        </div>
+
+        <strong id="movementTotalTime">
+          0 min
+        </strong>
+
+      </article>
+
+
+      <!-- ATUALIZAÇÃO -->
+
+      <div class="updated-line">
+
+        <span class="updated-dot"></span>
+
+        <span id="movementUpdated">
+          Aguardando conexão...
+        </span>
+
+      </div>
+
+    </section>
+
+
+    <!-- =================================================
+         NOTIFICAÇÕES
+    ================================================== -->
+
+    <section class="card notificacoes">
+
+      <div class="card-topo">
+
+        <span class="icone">♧</span>
+
+        <span class="etiqueta">ALERTAS</span>
+
+      </div>
+
+      <h2>Notificações de visitas</h2>
+
+      <p>
+        Receba um aviso quando alguém entrar no catálogo,
+        mesmo quando o painel estiver fechado.
+      </p>
+
+      <button id="ativar" type="button">
+        ATIVAR NOTIFICAÇÕES
+      </button>
+
+      <p id="status" class="status-push">
+        Aguardando ativação.
+      </p>
+
+    </section>
+
+
+    <!-- =================================================
+         RODAPÉ
+    ================================================== -->
+
+    <footer>
+      CM MODAS <span>•</span> PAINEL ADMINISTRATIVO
+    </footer>
+
+  </main>
+
+
+  <!-- =====================================================
+       JAVASCRIPT ORIGINAL DO PAINEL
+       Mantém os IDs e as funções existentes.
+  ====================================================== -->
+
+  <script src="/ao-vivo.js"></script>
+
+
+  <!-- =====================================================
+       INSTALAÇÃO PWA DO PAINEL
+  ====================================================== -->
+
+  <script>
+    (() => {
+
+      "use strict";
+
+      const installButton =
+        document.getElementById("installPainelBtn");
+
+      const installHelp =
+        document.getElementById("installPainelHelp");
+
+      let deferredPrompt = null;
+
+      function isStandalone() {
+
+        return (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true
+        );
+
+      }
+
+      function showHelp(message) {
+
+        installHelp.textContent = message;
+
+        installHelp.classList.add("visible");
+
+      }
+
+
+      // Se já estiver instalado, não mostra a instalação.
+
+      if (isStandalone()) {
+
+        installButton.hidden = true;
+
+        showHelp(
+          "Aplicativo CM MODAS instalado e pronto para uso."
+        );
+
+      }
+
+
+      // Android / Chrome / navegadores compatíveis.
+
+      window.addEventListener(
+        "beforeinstallprompt",
+        event => {
+
+          event.preventDefault();
+
+          deferredPrompt = event;
+
+          if (!isStandalone()) {
+
+            installButton.hidden = false;
+
+            installHelp.classList.remove("visible");
+
+          }
+
+        }
+      );
+
+
+      // Clique para instalar.
+
+      installButton.addEventListener(
+        "click",
+        async () => {
+
+          if (!deferredPrompt) {
+
+            showHelp(
+              "A instalação ainda não está disponível neste navegador. " +
+              "Abra o menu do navegador e procure a opção " +
+              "'Instalar aplicativo' ou 'Adicionar à tela inicial'."
+            );
+
+            return;
+
+          }
+
+          deferredPrompt.prompt();
+
+          const result =
+            await deferredPrompt.userChoice;
+
+          deferredPrompt = null;
+
+          installButton.hidden = true;
+
+          if (result && result.outcome === "accepted") {
+
+            showHelp(
+              "Instalação solicitada. O aplicativo ficará disponível na tela inicial."
+            );
+
+          } else {
+
+            showHelp(
+              "Instalação não concluída. Você poderá tentar novamente pelo navegador."
+            );
+
+          }
+
+        }
+      );
+
+
+      // iPhone / iPad: instalação manual pelo Safari.
+
+      const isIOS =
+        /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      const isSafari =
+        /^((?!chrome|android|crios|fxios|edgios).)*safari/i
+          .test(navigator.userAgent);
+
+      if (
+        isIOS &&
+        isSafari &&
+        !isStandalone()
+      ) {
+
+        installButton.hidden = true;
+
+        showHelp(
+          "Para instalar no iPhone: toque em Compartilhar no Safari e depois em 'Adicionar à Tela de Início'."
+        );
+
+      }
+
+
+      // Confirmação após a instalação.
+
+      window.addEventListener(
+        "appinstalled",
+        () => {
+
+          deferredPrompt = null;
+
+          installButton.hidden = true;
+
+          showHelp(
+            "CM MODAS instalado com sucesso!"
+          );
+
+        }
+      );
+
+
+      // Service Worker EXCLUSIVO do painel.
+
+      if ("serviceWorker" in navigator) {
+
+        window.addEventListener("load", async () => {
+
+          try {
+
+            await navigator.serviceWorker.register(
+              "/painel/painel-sw.js",
+              {
+                scope: "/painel/"
+              }
+            );
+
+            console.log(
+              "Service Worker do Painel CM MODAS registrado."
+            );
+
+          } catch (error) {
+
+            console.error(
+              "Erro ao registrar o aplicativo do painel:",
+              error
+            );
+
+          }
+
+        });
+
+      }
+
+    })();
+  </script>
+
+</body>
+</html>

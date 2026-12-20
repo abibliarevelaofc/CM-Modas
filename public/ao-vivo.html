@@ -1,23 +1,23 @@
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090909">
-
-  <title>CM MODAS | Ao Vivo</title>
-
+  <title>CM MODAS | Painel Ao Vivo</title>
   <link rel="manifest" href="/manifest-ao-vivo.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/ao-vivo.css">
 </head>
 
 <body>
-
   <main class="painel">
 
     <header class="topo">
-
       <div class="logo">CM <span>MODAS</span></div>
 
       <div class="status-loja">
@@ -26,97 +26,158 @@
       </div>
 
       <h1>PAINEL <span>AO VIVO</span></h1>
-
-      <p>Acompanhe o movimento da sua loja em tempo real.</p>
-
+      <p>Acompanhe o desempenho e o movimento da sua loja.</p>
     </header>
 
     <!-- ACESSO ADMINISTRATIVO -->
     <section class="card acesso-admin">
-
       <div class="card-topo">
         <span class="icone">♙</span>
         <span class="etiqueta">ACESSO RESTRITO</span>
       </div>
 
       <h2>Acesso administrativo</h2>
+      <p>Conecte-se para consultar os dados da sua loja.</p>
 
-      <p>
-        Digite sua chave administrativa para conectar ao painel.
-      </p>
-
-      <input
-        type="password"
-        id="adminKey"
-        placeholder="Sua chave administrativa"
-        autocomplete="current-password"
-      >
-
-      <button id="conectar">
-        CONECTAR AO PAINEL
-      </button>
+      <div class="acesso-linha">
+        <input
+          type="password"
+          id="adminKey"
+          placeholder="Sua chave administrativa"
+          autocomplete="current-password"
+        >
+        <button id="conectar" type="button">CONECTAR</button>
+      </div>
 
       <p id="statusAcesso" class="status-push">
         Aguardando autenticação.
       </p>
-
     </section>
 
-    <!-- CLIENTES ONLINE -->
-    <section class="card card-online">
+    <!-- DESEMPENHO -->
+    <section class="area-desempenho">
 
-      <div class="card-topo">
-        <span class="icone">◉</span>
-        <span class="etiqueta">TEMPO REAL</span>
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">CM MODAS · DESEMPENHO</span>
+          <h2>Movimento da loja</h2>
+          <p>Indicadores atualizados automaticamente.</p>
+        </div>
+
+        <span class="live-tag">
+          <i></i> AO VIVO
+        </span>
       </div>
 
-      <small>CLIENTES ONLINE AGORA</small>
-
-      <div class="numero" id="online">0</div>
-
-      <p id="atualizado">Aguardando conexão...</p>
-
-    </section>
-
-    <!-- VISITAS -->
-    <section class="card">
-
-      <div class="card-topo">
-        <span class="icone">↗</span>
-        <span class="etiqueta">MOVIMENTO</span>
+      <!-- PERÍODO -->
+      <div class="movement-periods">
+        <button class="movement-period active" data-period="today">Hoje</button>
+        <button class="movement-period" data-period="7d">7 dias</button>
+        <button class="movement-period" data-period="30d">30 dias</button>
       </div>
 
-      <small>VISITAS DE HOJE</small>
+      <!-- INDICADORES -->
+      <div class="movement-stats-grid">
 
-      <div class="numero" id="visitas">0</div>
+        <article class="movement-stat-card">
+          <span>Acessos ao catálogo</span>
+          <strong id="movementVisits">0</strong>
+          <small>Visitantes registrados</small>
+        </article>
 
-      <p>Total de visitantes registrados hoje.</p>
+        <article class="movement-stat-card destaque-online">
+          <span>Pessoas online</span>
+          <strong id="movementOnline">0</strong>
+          <small>Ativas nos últimos 75 segundos</small>
+        </article>
+
+        <article class="movement-stat-card">
+          <span>Tempo médio</span>
+          <strong id="movementAverage">0 min</strong>
+          <small>Permanência no catálogo</small>
+        </article>
+
+        <article class="movement-stat-card">
+          <span>Curtidas gerais</span>
+          <strong id="movementLikes">0</strong>
+          <small id="movementLikesClicks">0 curtidas no período</small>
+        </article>
+
+        <article class="movement-stat-card">
+          <span>Cliques no WhatsApp</span>
+          <strong id="movementWhatsapp">0</strong>
+          <small>Interesse dos clientes</small>
+        </article>
+
+        <article class="movement-stat-card">
+          <span>Cliques no carrinho</span>
+          <strong id="movementCart">0</strong>
+          <small>Interações com o carrinho</small>
+        </article>
+
+      </div>
+
+      <!-- GRÁFICO -->
+      <article class="management-card movement-chart-card">
+        <div class="card-title-row">
+          <div>
+            <h3>Movimentação do catálogo</h3>
+            <p>Acessos e interações por dia.</p>
+          </div>
+          <span class="mini-tag">DADOS</span>
+        </div>
+
+        <div class="movement-chart-container">
+          <canvas id="movementChart"></canvas>
+          <div id="chartEmpty" class="chart-empty">
+            Aguardando dados do gráfico...
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <span><i class="legend-visits"></i> Acessos</span>
+          <span><i class="legend-likes"></i> Curtidas</span>
+          <span><i class="legend-whatsapp"></i> WhatsApp</span>
+          <span><i class="legend-cart"></i> Carrinho</span>
+        </div>
+      </article>
+
+      <!-- TEMPO TOTAL -->
+      <article class="management-card movement-duration-card">
+        <div>
+          <h3>Tempo de permanência</h3>
+          <p>Total acumulado de visualização dos visitantes.</p>
+        </div>
+        <strong id="movementTotalTime">0 min</strong>
+      </article>
+
+      <div class="updated-line">
+        <span class="updated-dot"></span>
+        <span id="movementUpdated">Aguardando conexão...</span>
+      </div>
 
     </section>
 
-    <!-- NOTIFICAÇÕES PUSH -->
+    <!-- NOTIFICAÇÕES -->
     <section class="card notificacoes">
-
       <div class="card-topo">
         <span class="icone">♧</span>
         <span class="etiqueta">ALERTAS</span>
       </div>
 
       <h2>Notificações de visitas</h2>
-
       <p>
-        Receba um aviso quando alguém entrar no seu catálogo,
+        Receba um aviso quando alguém entrar no catálogo,
         mesmo quando o painel estiver fechado.
       </p>
 
-      <button id="ativar">
+      <button id="ativar" type="button">
         ATIVAR NOTIFICAÇÕES
       </button>
 
       <p id="status" class="status-push">
         Aguardando ativação.
       </p>
-
     </section>
 
     <footer>
@@ -126,6 +187,5 @@
   </main>
 
   <script src="/ao-vivo.js"></script>
-
 </body>
 </html>
