@@ -10,7 +10,7 @@ const adminKeyInput = document.getElementById("adminKey");
 const conectarBtn = document.getElementById("conectar");
 const statusAcesso = document.getElementById("statusAcesso");
 
-let adminKey = sessionStorage.getItem("cm_admin_key") || "";
+let adminKey = sessionStorage.getItem("92533911_") || "";
 let intervaloPainel = null;
 
 if (adminKeyInput) {
