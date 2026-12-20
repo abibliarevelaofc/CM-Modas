@@ -1,9 +1,11 @@
+require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const crypto = require("crypto");
 const path = require("path");
-require("dotenv").config();
+const { enviarPush } = require("./push");
 
 const app = express();
 
@@ -390,6 +392,32 @@ const StoreEvent = mongoose.model(
   "StoreEvent",
   StoreEventSchema
 );
+
+// ========================================
+// CM MODAS — DISPOSITIVOS DE NOTIFICAÇÃO
+// ========================================
+
+const PushSubscriptionSchema = new mongoose.Schema({
+  endpoint: {
+    type: String,
+    required: true,
+    unique: true
+  },
+
+  subscription: {
+    type: mongoose.Schema.Types.Mixed,
+    required: true
+  },
+
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+});
+
+const PushSubscription =
+  mongoose.models.PushSubscription ||
+  mongoose.model("PushSubscription", PushSubscriptionSchema);
 
 // ========================================
 // STATUS DO SERVIDOR
@@ -1417,6 +1445,11 @@ function inicioDiaBrasilia() {
 // 1. REGISTRAR ACESSO E TEMPO DE PERMANÊNCIA
 // ========================================
 
+// ========================================
+// 1. REGISTRAR ACESSO E TEMPO DE PERMANÊNCIA
+// + NOTIFICAR ADMINISTRADOR
+// ========================================
+
 app.post("/api/store-movement/heartbeat", async (req, res) => {
   try {
     if (!validarOrigemCatalogo(req, res)) return;
@@ -1429,15 +1462,19 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
       });
     }
 
-    const segundosRecebidos = Number(req.body.activeSeconds || 0);
+    const segundosRecebidos = Number(
+      req.body.activeSeconds || 0
+    );
 
-    if (!Number.isFinite(segundosRecebidos) || segundosRecebidos < 0) {
+    if (
+      !Number.isFinite(segundosRecebidos) ||
+      segundosRecebidos < 0
+    ) {
       return res.status(400).json({
         erro: "Tempo inválido."
       });
     }
 
-    // Impede que uma chamada some tempo excessivo
     const segundos = Math.min(
       Math.floor(segundosRecebidos),
       45
@@ -1445,6 +1482,12 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
 
     const agora = new Date();
 
+    // Verifica se esta sessão já foi registrada
+    const visitanteJaExistia = await StoreVisitor.exists({
+      sessionId
+    });
+
+    // Mantém o registro original de visitantes
     await StoreVisitor.findOneAndUpdate(
       { sessionId },
       {
@@ -1465,12 +1508,68 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
       }
     );
 
+    // Envia notificação somente na primeira entrada
+    if (!visitanteJaExistia) {
+      try {
+        const dispositivos = await PushSubscription.find()
+          .lean();
+
+        await Promise.allSettled(
+          dispositivos.map(async dispositivo => {
+            try {
+              const enviado = await enviarPush(
+                dispositivo.subscription,
+                {
+                  title: "CM MODAS",
+                  body: "Uma pessoa acabou de entrar no seu catálogo!",
+                  url: "/ao-vivo.html"
+                }
+              );
+
+              // Remove inscrições expiradas
+              if (!enviado) {
+                await PushSubscription.deleteOne({
+                  _id: dispositivo._id
+                });
+              }
+
+            } catch (erroPush) {
+              // Remove inscrições que o serviço
+              // informou estarem expiradas
+              if (
+                erroPush.statusCode === 404 ||
+                erroPush.statusCode === 410
+              ) {
+                await PushSubscription.deleteOne({
+                  _id: dispositivo._id
+                });
+              }
+
+              console.error(
+                "Erro no envio para dispositivo:",
+                erroPush.message
+              );
+            }
+          })
+        );
+
+      } catch (erroPush) {
+        console.error(
+          "Erro ao consultar dispositivos:",
+          erroPush.message
+        );
+      }
+    }
+
     return res.json({
       sucesso: true
     });
 
   } catch (erro) {
-    console.error("Erro no heartbeat da loja:", erro);
+    console.error(
+      "Erro no heartbeat da loja:",
+      erro
+    );
 
     return res.status(500).json({
       erro: "Não foi possível registrar o acesso."
@@ -1575,6 +1674,55 @@ function requireAdminAnalytics(req, res, next) {
   next();
 }
 
+// ========================================
+// CM MODAS — NOTIFICAÇÕES PUSH
+// ========================================
+
+// Entrega a chave pública ao painel
+app.get("/api/push/public-key", (req, res) => {
+  res.json({
+    publicKey: process.env.VAPID_PUBLIC_KEY || ""
+  });
+});
+
+// Cadastra o dispositivo do administrador
+app.post(
+  "/api/push/subscribe",
+  requireAdminAnalytics,
+  asyncRoute(async (req, res) => {
+    const subscription = req.body?.subscription;
+
+    if (
+      !subscription?.endpoint ||
+      !subscription?.keys?.p256dh ||
+      !subscription?.keys?.auth
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Inscrição inválida."
+      });
+    }
+
+    await PushSubscription.findOneAndUpdate(
+      { endpoint: subscription.endpoint },
+      {
+        $set: {
+          subscription,
+          createdAt: new Date()
+        }
+      },
+      {
+        upsert: true,
+        new: true
+      }
+    );
+
+    res.json({
+      success: true,
+      message: "Dispositivo cadastrado com sucesso."
+    });
+  })
+);
 
 // ========================================
 // 4. CONSULTAR ESTATÍSTICAS DA LOJA
@@ -1820,16 +1968,6 @@ app.use((req, res) => {
   });
 });
 
-
-// ========================================
-// TRATAMENTO DE ERROS — CM MODAS
-// ========================================
-
-app.use((req, res) => {
-  res.status(404).json({
-    erro: "Rota não encontrada."
-  });
-});
 
 app.use((erro, req, res, next) => {
   console.error("================================");

@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+
+  <title>CM MODAS | Ao Vivo</title>
+
+  <link rel="manifest" href="/manifest-ao-vivo.json">
+  <link rel="stylesheet" href="/ao-vivo.css">
+</head>
+
+<body>
+
+  <main class="painel">
+
+    <header class="topo">
+
+      <div class="logo">CM <span>MODAS</span></div>
+
+      <div class="status-loja">
+        <span class="ponto-online"></span>
+        MONITORAMENTO AO VIVO
+      </div>
+
+      <h1>PAINEL <span>AO VIVO</span></h1>
+
+      <p>Acompanhe o movimento da sua loja em tempo real.</p>
+
+    </header>
+
+    <!-- ACESSO ADMINISTRATIVO -->
+    <section class="card acesso-admin">
+
+      <div class="card-topo">
+        <span class="icone">♙</span>
+        <span class="etiqueta">ACESSO RESTRITO</span>
+      </div>
+
+      <h2>Acesso administrativo</h2>
+
+      <p>
+        Digite sua chave administrativa para conectar ao painel.
+      </p>
+
+      <input
+        type="password"
+        id="adminKey"
+        placeholder="Sua chave administrativa"
+        autocomplete="current-password"
+      >
+
+      <button id="conectar">
+        CONECTAR AO PAINEL
+      </button>
+
+      <p id="statusAcesso" class="status-push">
+        Aguardando autenticação.
+      </p>
+
+    </section>
+
+    <!-- CLIENTES ONLINE -->
+    <section class="card card-online">
+
+      <div class="card-topo">
+        <span class="icone">◉</span>
+        <span class="etiqueta">TEMPO REAL</span>
+      </div>
+
+      <small>CLIENTES ONLINE AGORA</small>
+
+      <div class="numero" id="online">0</div>
+
+      <p id="atualizado">Aguardando conexão...</p>
+
+    </section>
+
+    <!-- VISITAS -->
+    <section class="card">
+
+      <div class="card-topo">
+        <span class="icone">↗</span>
+        <span class="etiqueta">MOVIMENTO</span>
+      </div>
+
+      <small>VISITAS DE HOJE</small>
+
+      <div class="numero" id="visitas">0</div>
+
+      <p>Total de visitantes registrados hoje.</p>
+
+    </section>
+
+    <!-- NOTIFICAÇÕES PUSH -->
+    <section class="card notificacoes">
+
+      <div class="card-topo">
+        <span class="icone">♧</span>
+        <span class="etiqueta">ALERTAS</span>
+      </div>
+
+      <h2>Notificações de visitas</h2>
+
+      <p>
+        Receba um aviso quando alguém entrar no seu catálogo,
+        mesmo quando o painel estiver fechado.
+      </p>
+
+      <button id="ativar">
+        ATIVAR NOTIFICAÇÕES
+      </button>
+
+      <p id="status" class="status-push">
+        Aguardando ativação.
+      </p>
+
+    </section>
+
+    <footer>
+      CM MODAS <span>•</span> PAINEL ADMINISTRATIVO
+    </footer>
+
+  </main>
+
+  <script src="/ao-vivo.js"></script>
+
+</body>
+</html>

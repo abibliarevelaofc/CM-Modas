@@ -2296,6 +2296,8 @@ document.querySelectorAll(".management-tab").forEach(button => {
    ABERTURA E FECHAMENTO DOS MODAIS DE GESTÃO
 ========================================= */
 
+let returnToFinanceAfterClientHistory = false;
+
 function openManagementModal(type) {
 
   const modal = document.getElementById(type + "Modal");
@@ -2670,33 +2672,8 @@ function renderDashboard(){
 
  $("#mPendingCount").textContent=installments.filter(i=>!i.paid).length+" parcelas em aberto";
 
- // VENDAS RECENTES
- $("#recentSales").innerHTML=sales
-  .slice()
-  .reverse()
-  .slice(0,5)
-  .map(v=>`
-   <div class="compact-row">
-    <span>
-     ${esc(v.clientName)}
-     <small>${new Date(v.date).toLocaleDateString("pt-BR")}</small>
-    </span>
-    <strong>${money(v.total)}</strong>
-   </div>
-  `).join("")||'<div class="empty">Nenhuma venda registrada.</div>';
 
- // ESTOQUE BAIXO
- $("#lowStockList").innerHTML=catalog
-  .filter(p=>localStock(p)<=5)
-  .map(p=>`
-   <div class="compact-row">
-    <span>
-     ${esc(p.name)}
-     <small>${esc(p.gender||"")}</small>
-    </span>
-    <strong>${localStock(p)} un.</strong>
-   </div>
-  `).join("")||'<div class="empty">Nenhum produto com estoque baixo.</div>';
+
 
  // GRÁFICO DOS ÚLTIMOS 7 DIAS
  const days=[];
@@ -3552,45 +3529,28 @@ function renderClientHistory(id, expandedSaleId = null) {
     }
   `;
 
-  // FECHAR A FICHA DO CLIENTE
-  root.querySelector("[data-close-client-history]").onclick = () => {
+   // FECHAR A FICHA DO CLIENTE
+  const closeClientHistory = () => {
     root.hidden = true;
     root.classList.remove("client-history-overlay");
+
+    if (returnToFinanceAfterClientHistory) {
+      returnToFinanceAfterClientHistory = false;
+
+      closeManagementModal("clients");
+      openManagementModal("finance");
+    }
   };
+
+  root.querySelector("[data-close-client-history]").onclick =
+    closeClientHistory;
 
   // FECHAR A FICHA AO CLICAR NO FUNDO
   root.onclick = event => {
     if (event.target === root) {
-      root.hidden = true;
-      root.classList.remove("client-history-overlay");
+      closeClientHistory();
     }
   };
-
-  // ABRIR O MODAL INDIVIDUAL DO PEDIDO
-  root.querySelectorAll("[data-client-sale-details]").forEach(button => {
-    button.onclick = () => {
-      renderClientHistory(id, button.dataset.clientSaleDetails);
-    };
-  });
-
-  // FECHAR O MODAL DO PEDIDO E VOLTAR À FICHA
-  const closeOrder = () => {
-    renderClientHistory(id);
-  };
-
-  root.querySelector("[data-close-order]")?.addEventListener(
-    "click",
-    closeOrder
-  );
-
-  root.querySelector("[data-close-order-backdrop]")?.addEventListener(
-    "click",
-    event => {
-      if (event.target === event.currentTarget) {
-        closeOrder();
-      }
-    }
-  );
 
   // REGISTRAR RECEBIMENTO PELO MESMO FLUXO DO FINANCEIRO
   root.querySelectorAll("[data-client-pay]").forEach(button => {
@@ -5536,7 +5496,10 @@ function renderFinanceClients(getStatus){
 
       const id = button.dataset.financeClient;
 
+
+
       // Abre o modal original de clientes.
+      returnToFinanceAfterClientHistory = true;
       openManagementModal("clients");
 
       // Abre a ficha e o histórico do cliente selecionado.
@@ -5924,6 +5887,7 @@ monthlyBox.innerHTML = `
 
           closeDayModal();
 
+          returnToFinanceAfterClientHistory = true;
           openManagementModal("clients");
 
           renderClientHistory(clientId);
