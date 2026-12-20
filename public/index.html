@@ -633,8 +633,8 @@
      <div><span>Em atraso</span><strong id="financeLate">R$ 0,00</strong></div>
      <div><span>Recebido</span><strong id="financePaid">R$ 0,00</strong></div>
     </div>
-    <div class="management-toolbar"><select id="installmentFilter" class="management-search"><option value="all">Todas as parcelas</option><option value="pending">Em aberto</option><option value="late">Atrasadas</option><option value="paid">Pagas</option></select></div>
-    <div id="installmentsList" class="data-list"></div>
+
+
 
     <div class="section-heading compact-heading">
      <div><span class="section-kicker">AGENDA FINANCEIRA</span><h3>Calendário de vencimentos</h3><p>Vermelho: atrasadas · Amarelo: vencem em breve · Verde: pagas.</p></div>
@@ -643,6 +643,35 @@
     <div class="calendar-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
     <div id="calendarGrid" class="calendar-grid"></div>
     <div id="calendarDayDetails" class="management-card calendar-details">Selecione um dia para ver os vencimentos.</div>
+
+
+<!-- CLIENTES COM PARCELAS -->
+<section class="finance-client-section">
+  <div class="section-heading compact-heading">
+    <div>
+      <span class="section-kicker">ACOMPANHAMENTO</span>
+      <h3>Clientes com parcelas</h3>
+      <p>Clientes com pagamentos e vencimentos cadastrados.</p>
+    </div>
+  </div>
+
+  <div id="financeInstallmentClients" class="finance-client-list"></div>
+</section>
+
+<!-- CLIENTES COM PAGAMENTO INDEFINIDO -->
+<section class="finance-client-section">
+  <div class="section-heading compact-heading">
+    <div>
+      <span class="section-kicker">PAGAMENTOS</span>
+      <h3>Clientes com pagamento indefinido</h3>
+      <p>Clientes com saldo pendente e sem data de vencimento.</p>
+    </div>
+  </div>
+
+  <div id="financeOpenClients" class="finance-client-list"></div>
+</section>
+
+
    </section>
 
 

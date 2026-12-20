@@ -8731,3 +8731,776 @@ body.sale-picker-open {
 .client-history-empty p {
   color: #806C58 !important;
 }
+
+
+
+/* =====================================================
+   FINANCEIRO — LISTAS DE CLIENTES
+===================================================== */
+
+.finance-client-section {
+  margin-top: 26px;
+}
+
+.finance-client-list {
+  display: grid;
+  gap: 9px;
+}
+
+.finance-client-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: rgba(255,255,255,.025);
+  border: 1px solid rgba(215,181,109,.13);
+  border-radius: 11px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.finance-client-row:hover {
+  background: rgba(215,181,109,.07);
+  border-color: rgba(215,181,109,.35);
+}
+
+.finance-client-dot {
+  width: 9px;
+  height: 9px;
+  min-width: 9px;
+  border-radius: 50%;
+  background: #d6ad45;
+  box-shadow: 0 0 9px currentColor;
+}
+
+.finance-client-dot.status-late {
+  background: #ed4654;
+  color: #ed4654;
+}
+
+.finance-client-dot.status-soon,
+.finance-client-dot.status-pending {
+  background: #e5b94f;
+  color: #e5b94f;
+}
+
+.finance-client-dot.status-paid {
+  background: #36bd83;
+  color: #36bd83;
+}
+
+.finance-client-dot.status-undefined {
+  background: #929292;
+  color: #929292;
+}
+
+.finance-client-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.finance-client-info strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.finance-client-info small,
+.finance-client-balance small {
+  font-size: 10px;
+  opacity: .65;
+}
+
+.finance-client-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.finance-client-balance strong {
+  font-size: 13px;
+}
+
+.finance-client-arrow {
+  font-size: 23px;
+  opacity: .55;
+  margin-left: 3px;
+}
+
+@media (max-width: 600px) {
+  .finance-client-row {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .finance-client-info strong {
+    font-size: 12px;
+  }
+
+  .finance-client-balance strong {
+    font-size: 11px;
+  }
+
+  .finance-client-info small,
+  .finance-client-balance small {
+    font-size: 9px;
+  }
+}
+
+
+/* =========================================
+   CM MODAS — CALENDÁRIO FINANCEIRO CLARO
+========================================= */
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px 10px 4px;
+  background: #ffffff;
+}
+
+.calendar-weekdays > * {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.calendar-day {
+  position: relative;
+  min-width: 0;
+  min-height: 57px;
+  padding: 7px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+
+  color: #1f2937;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+
+  cursor: pointer;
+  transition: .18s ease;
+}
+
+.calendar-day strong {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.calendar-day small {
+  max-width: 100%;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font-size: 8px;
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+/* Dias sem movimento */
+.calendar-day:not(.muted):hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* Parcela atrasada — vermelho */
+.calendar-day.has-late {
+  background: #fff1f2;
+  border: 1px solid #ef4444;
+}
+
+.calendar-day.has-late strong {
+  color: #dc2626;
+}
+
+.calendar-day.has-late small {
+  color: #ffffff;
+  background: #dc2626;
+}
+
+/* Vencimento próximo — amarelo */
+.calendar-day.has-soon {
+  background: #fffbeb;
+  border: 1px solid #eab308;
+}
+
+.calendar-day.has-soon strong {
+  color: #a16207;
+}
+
+.calendar-day.has-soon small {
+  color: #713f12;
+  background: #fde68a;
+}
+
+/* Parcela paga — verde */
+.calendar-day.has-paid {
+  background: #ecfdf5;
+  border: 1px solid #22c55e;
+}
+
+.calendar-day.has-paid strong {
+  color: #15803d;
+}
+
+.calendar-day.has-paid small {
+  color: #ffffff;
+  background: #16a34a;
+}
+
+/* Dia selecionado */
+.calendar-day.selected {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.calendar-day.selected strong {
+  color: #1d4ed8;
+}
+
+/* Dias fora do mês */
+.calendar-day.muted {
+  min-height: 57px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  opacity: .45;
+  pointer-events: none;
+}
+
+/* Detalhes do dia */
+.calendar-details {
+  margin-top: 8px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  color: #1f2937;
+}
+
+.calendar-details h4 {
+  margin-bottom: 10px;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.calendar-details .compact-row {
+  padding: 9px 0;
+  border-bottom: 1px solid #e5e7eb;
+  color: #334155;
+  font-size: 11px;
+}
+
+.calendar-details .compact-row:last-child {
+  border-bottom: 0;
+}
+
+.calendar-details .compact-row small {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .calendar-grid {
+    gap: 3px;
+    padding: 6px;
+  }
+
+  .calendar-weekdays {
+    gap: 3px;
+    padding: 7px 6px 4px;
+  }
+
+  .calendar-day {
+    min-height: 48px;
+    padding: 6px 2px;
+    gap: 4px;
+    border-radius: 6px;
+  }
+
+  .calendar-day strong {
+    font-size: 11px;
+  }
+
+  .calendar-day small {
+    font-size: 7px;
+    padding: 3px 2px;
+  }
+
+  .calendar-day.muted {
+    min-height: 48px;
+  }
+}
+
+/* =========================================
+   CM MODAS — MODAL DO CALENDÁRIO
+   FUNDO CLARO + DETALHES DOURADOS
+========================================= */
+
+/* Esconde a lista abaixo do calendário */
+#calendarDayDetails {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Fundo externo do modal */
+#calendarDayDetails.calendar-day-modal-open {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(255, 255, 255, .72);
+
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+/* Cartão principal */
+.calendar-day-modal-card {
+  position: relative;
+
+  width: 100%;
+  max-width: 470px;
+  max-height: 82vh;
+  overflow-y: auto;
+
+  padding: 25px;
+
+  background:
+    radial-gradient(
+      ellipse at top right,
+      rgba(215, 181, 109, .12),
+      transparent 55%
+    ),
+    linear-gradient(145deg, #ffffff, #f8f6f1);
+
+  color: #29251e;
+
+  border: 1px solid rgba(190, 153, 91, .35);
+  border-radius: 19px;
+
+  box-shadow:
+    0 20px 65px rgba(50, 40, 20, .18),
+    0 0 25px rgba(215, 181, 109, .10);
+
+  animation: calendarModalEnter .25s ease;
+}
+
+/* Animação de entrada */
+@keyframes calendarModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Cabeçalho */
+.calendar-day-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding-bottom: 18px;
+  margin-bottom: 16px;
+
+  border-bottom: 1px solid #eee5d5;
+}
+
+.calendar-day-modal-header small {
+  color: #a78345;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.calendar-day-modal-header h3 {
+  margin-top: 7px;
+
+  color: #29251e;
+  font: 500 23px "Playfair Display", serif;
+}
+
+/* Botão fechar */
+.calendar-day-modal-header button {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+
+  border: 1px solid #e8ddc8;
+  border-radius: 10px;
+
+  background: #f4f0e8;
+  color: #806333;
+
+  font-size: 23px;
+  cursor: pointer;
+
+  transition: .2s;
+}
+
+.calendar-day-modal-header button:hover {
+  background: #d7b56d;
+  color: #ffffff;
+  border-color: #d7b56d;
+}
+
+/* Lista de clientes */
+.calendar-day-client-list {
+  display: grid;
+  gap: 10px;
+}
+
+/* Cartão de cada cliente */
+.calendar-client-row {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 14px;
+
+  background: linear-gradient(110deg, #ffffff, #faf8f3);
+  color: #29251e;
+
+  border: 1px solid #eee6d8;
+  border-radius: 12px;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition: .2s;
+}
+
+.calendar-client-row:hover {
+  transform: translateY(-2px);
+  background: #f8f3e9;
+  border-color: #d7b56d;
+}
+
+.calendar-client-row:disabled {
+  cursor: default;
+}
+
+/* Indicadores de situação */
+.calendar-client-status {
+  width: 9px;
+  height: 9px;
+  min-width: 9px;
+
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.calendar-client-status.late {
+  background: #e34f59;
+  color: #e34f59;
+}
+
+.calendar-client-status.soon,
+.calendar-client-status.pending {
+  background: #e9b84f;
+  color: #e9b84f;
+}
+
+.calendar-client-status.paid {
+  background: #35ae68;
+  color: #35ae68;
+}
+
+/* Informações do cliente */
+.calendar-client-info {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.calendar-client-info strong {
+  color: #29251e;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.calendar-client-info small {
+  color: #8b8172;
+  font-size: 9px;
+}
+
+/* Saldo restante */
+.calendar-client-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+
+  white-space: nowrap;
+}
+
+.calendar-client-balance strong {
+  color: #98743c;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.calendar-client-balance small {
+  color: #8b8172;
+  font-size: 9px;
+}
+
+/* Seta */
+.calendar-client-arrow {
+  color: #aa884f;
+  font-size: 23px;
+}
+
+/* Mensagem sem vencimentos */
+.calendar-day-client-list .empty {
+  padding: 25px 12px;
+
+  color: #82796c;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Responsividade */
+@media (max-width: 600px) {
+
+  #calendarDayDetails.calendar-day-modal-open {
+    padding: 13px;
+  }
+
+  .calendar-day-modal-card {
+    padding: 19px 15px;
+    max-height: 85vh;
+    border-radius: 16px;
+  }
+
+  .calendar-day-modal-header h3 {
+    font-size: 20px;
+  }
+
+  .calendar-client-row {
+    padding: 11px 9px;
+    gap: 8px;
+  }
+}
+
+
+
+/* =========================================
+   MINI DASHBOARD FINANCEIRO DO CALENDÁRIO
+========================================= */
+
+#calendarMonthlyReceived {
+  width: 100%;
+  margin-top: 15px;
+}
+
+.monthly-dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.monthly-dashboard-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.monthly-dashboard-heading small {
+  color: #a18b68;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.monthly-dashboard-heading strong {
+  color: #29251f;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.monthly-dashboard-heading > span {
+  color: #a18b68;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.monthly-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.monthly-dashboard-card {
+  min-width: 0;
+  padding: 15px;
+  background: linear-gradient(145deg, #fff, #faf8f3);
+  border: 1px solid #eee8dc;
+  border-radius: 13px;
+  box-shadow: 0 4px 14px rgba(40, 30, 10, .035);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.monthly-dashboard-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monthly-dashboard-card-top small {
+  color: #928675;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.monthly-dashboard-icon {
+  width: 29px;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.monthly-dashboard-card > strong {
+  color: #29251f;
+  font-size: clamp(17px, 2vw, 23px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.monthly-dashboard-card > span:last-child {
+  color: #9a9184;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* RECEBIDO */
+.monthly-dashboard-card.received .monthly-dashboard-icon {
+  background: #e8f5ed;
+  color: #268653;
+}
+
+.monthly-dashboard-card.received > strong {
+  color: #268653;
+}
+
+/* LUCRO */
+.monthly-dashboard-card.profit .monthly-dashboard-icon {
+  background: #f5eddd;
+  color: #a47c36;
+}
+
+.monthly-dashboard-card.profit > strong {
+  color: #a47c36;
+}
+
+/* VENDAS */
+.monthly-dashboard-card.sales .monthly-dashboard-icon {
+  background: #edf1fa;
+  color: #5574aa;
+}
+
+.monthly-dashboard-card.sales > strong {
+  color: #5574aa;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .monthly-dashboard-grid {
+    gap: 7px;
+  }
+
+  .monthly-dashboard-card {
+    padding: 10px 8px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .monthly-dashboard-card-top {
+    gap: 5px;
+  }
+
+  .monthly-dashboard-card-top small {
+    font-size: 8px;
+  }
+
+  .monthly-dashboard-icon {
+    width: 25px;
+    height: 25px;
+    font-size: 10px;
+  }
+
+  .monthly-dashboard-card > strong {
+    font-size: 15px;
+  }
+
+  .monthly-dashboard-card > span:last-child {
+    font-size: 9px;
+  }
+
+  .monthly-dashboard-heading > span {
+    font-size: 8px;
+  }
+}

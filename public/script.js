@@ -5314,20 +5314,21 @@ async function registerInstallmentPayment(item, amount) {
   return result.parcela;
 }
 
+
 function renderInstallments(){
-  const activeFilter = document.querySelector("[data-finance-filter].active");
-  const filter = activeFilter?.dataset.financeFilter || "all";
 
   const isPaid = item => {
     const total = Number(item.amount || 0);
     const received = Number(item.paidAmount || 0);
 
-    return Boolean(item.paid) || (total > 0 && received >= total - 0.009);
+    return Boolean(item.paid) ||
+      (total > 0 && received >= total - 0.009);
   };
 
   const getStatus = item =>
     isPaid(item) ? "paid" : dueStatus(item);
 
+  // INDICADORES FINANCEIROS
   const open = installments
     .filter(item => !isPaid(item))
     .reduce((sum, item) => sum + Math.max(
@@ -5350,145 +5351,200 @@ function renderInstallments(){
   if (lateEl) lateEl.textContent = money(late);
   if (paidEl) paidEl.textContent = money(receivedTotal());
 
-  const list = installments
-    .slice()
-    .sort((a, b) => {
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return String(a.dueDate).localeCompare(String(b.dueDate));
-    })
-    .filter(item => {
-      const status = getStatus(item);
+  // ATUALIZA AS DUAS LISTAS DE CLIENTES
+  renderFinanceClients(getStatus);
+}
 
-      if (filter === "paid") return isPaid(item);
-      if (filter === "late") return status === "late";
-      if (filter === "pending") return !isPaid(item) && status !== "late";
 
-      return true;
+// ============================================================
+// CLIENTES DO FINANCEIRO
+// ============================================================
+
+function renderFinanceClients(getStatus){
+
+  const installmentRoot = $("#financeInstallmentClients");
+  const openRoot = $("#financeOpenClients");
+
+  if (!installmentRoot || !openRoot) return;
+
+  // Considera somente parcelas vinculadas a clientes cadastrados.
+  const clientInstallments = installments.filter(item =>
+    item.clientId !== null &&
+    item.clientId !== undefined &&
+    String(item.clientId).trim() !== ""
+  );
+
+  // AGRUPA CLIENTES COM PARCELAS E VENCIMENTOS
+  const groupedInstallments = new Map();
+
+  clientInstallments
+    .filter(item => !item.noDueDate && Boolean(item.dueDate))
+    .forEach(item => {
+
+      const id = String(item.clientId);
+
+      if (!groupedInstallments.has(id)) {
+        groupedInstallments.set(id, []);
+      }
+
+      groupedInstallments.get(id).push(item);
     });
 
-  const listEl = $("#installmentsList");
-  if (!listEl) return;
+  // AGRUPA CLIENTES COM PAGAMENTO SEM VENCIMENTO
+  const groupedOpen = new Map();
 
-  listEl.innerHTML = list.map(item => {
-    const status = getStatus(item);
-    const balance = Math.max(
-      0,
-      Number(item.amount || 0) - Number(item.paidAmount || 0)
+  clientInstallments
+    .filter(item => item.noDueDate || !item.dueDate)
+    .forEach(item => {
+
+      const id = String(item.clientId);
+
+      if (!groupedOpen.has(id)) {
+        groupedOpen.set(id, []);
+      }
+
+      groupedOpen.get(id).push(item);
+    });
+
+  // DEFINE A SITUAÇÃO GERAL DO CLIENTE
+  const getClientStatus = items => {
+
+    const statuses = items.map(item => getStatus(item));
+
+    if (statuses.includes("late")) return "late";
+    if (statuses.includes("soon")) return "soon";
+    if (statuses.includes("pending")) return "pending";
+
+    return "paid";
+  };
+
+  // MONTA UMA LINHA DE CLIENTE
+  const createClientRow = (id, items, status) => {
+
+    const client = clients.find(c =>
+      String(c.id) === String(id)
     );
 
-    const history = Array.isArray(item.payments) ? item.payments : [];
-    const dueText = item.noDueDate || !item.dueDate
-      ? "Sem vencimento definido"
-      : "Vencimento: " + parseDate(item.dueDate).toLocaleDateString("pt-BR");
+    const name = client?.name ||
+      items[0]?.clientName ||
+      "Cliente";
+
+    const pending = items.reduce((sum, item) => {
+      return sum + Math.max(
+        0,
+        Number(item.amount || 0) -
+        Number(item.paidAmount || 0)
+      );
+    }, 0);
+
+    const count = items.length;
+
+    const statusText = {
+      late: "Possui parcela atrasada",
+      soon: "Vencimento próximo",
+      pending: "Pagamento em aberto",
+      paid: "Tudo quitado"
+    };
 
     return `
-      <article class="data-row finance-installment-row finance-status-${status}">
-        <div class="data-row-main">
-          <strong>
-            ${esc(item.clientName || "Venda direta")}
-            · ${esc(item.productName || "Produtos")}
-          </strong>
+      <button
+        type="button"
+        class="finance-client-row"
+        data-finance-client="${esc(String(id))}"
+      >
+        <span class="finance-client-dot status-${status}"></span>
 
-          <small>${dueText}</small>
+        <span class="finance-client-info">
+          <strong>${esc(name)}</strong>
+          <small>
+            ${count} ${count === 1 ? "parcela" : "parcelas"}
+            · ${statusText[status]}
+          </small>
+        </span>
 
-          <div class="finance-installment-values">
-            <span>Valor: <strong>${money(item.amount)}</strong></span>
-            <span>Recebido: <strong>${money(item.paidAmount || 0)}</strong></span>
-            <span>Saldo: <strong>${money(balance)}</strong></span>
-          </div>
+        <span class="finance-client-balance">
+          <strong>${money(pending)}</strong>
+          <small>Saldo pendente</small>
+        </span>
 
-          ${badge(status)}
-
-          ${
-            history.length
-              ? `
-                <details class="finance-payment-history">
-                  <summary>Ver recebimentos (${history.length})</summary>
-                  ${history.map(payment => `
-                    <small>
-                      ${new Date(payment.date || payment.paidAt).toLocaleString("pt-BR")}
-                      · ${money(payment.amount)}
-                    </small>
-                  `).join("")}
-                </details>
-              `
-              : ""
-          }
-        </div>
-
-        <div class="data-row-actions">
-          ${
-            balance > 0.009
-              ? `<button type="button" data-pay="${esc(item.id)}">REGISTRAR RECEBIMENTO</button>`
-              : `<span class="finance-paid-label">✓ QUITADA</span>`
-          }
-        </div>
-      </article>
+        <span class="finance-client-arrow">›</span>
+      </button>
     `;
-  }).join("") || `
-    <div class="empty">Nenhuma parcela encontrada neste filtro.</div>
-  `;
+  };
 
-  listEl.querySelectorAll("[data-pay]").forEach(button => {
-    button.onclick = async () => {
-      const item = installments.find(
-        part => String(part.id) === String(button.dataset.pay)
-      );
+  // LISTA DE CLIENTES COM PARCELAS
+  const installmentRows = [...groupedInstallments.entries()]
+    .map(([id, items]) => ({
+      id,
+      items,
+      status: getClientStatus(items)
+    }))
+    .sort((a, b) => {
 
-      if (!item) return;
+      const priority = {
+        late: 0,
+        soon: 1,
+        pending: 2,
+        paid: 3
+      };
 
-      const balance = Math.max(
-        0,
-        Number(item.amount || 0) - Number(item.paidAmount || 0)
-      );
+      return priority[a.status] - priority[b.status];
+    });
 
-      const raw = prompt(
-        "Valor recebido agora. Saldo: " + money(balance),
-        balance.toFixed(2)
-      );
+  installmentRoot.innerHTML = installmentRows.length
+    ? installmentRows.map(item =>
+        createClientRow(
+          item.id,
+          item.items,
+          item.status
+        )
+      ).join("")
+    : `
+      <div class="empty">
+        Nenhum cliente com parcelas cadastradas.
+      </div>
+    `;
 
-      if (raw === null) return;
+  // LISTA DE CLIENTES COM PAGAMENTO INDEFINIDO
+  const openRows = [...groupedOpen.entries()]
+    .filter(([id, items]) =>
+      items.some(item => {
+        const balance = Math.max(
+          0,
+          Number(item.amount || 0) -
+          Number(item.paidAmount || 0)
+        );
 
-      const normalized = raw.trim().includes(",")
-        ? raw.trim().replace(/\./g, "").replace(",", ".")
-        : raw.trim();
+        return balance > 0.009;
+      })
+    );
 
-      const amount = Number(normalized);
+  openRoot.innerHTML = openRows.length
+    ? openRows.map(([id, items]) =>
+        createClientRow(id, items, "undefined")
+      ).join("")
+    : `
+      <div class="empty">
+        Nenhum cliente com pagamento indefinido.
+      </div>
+    `;
 
-      if (
-        !Number.isFinite(amount) ||
-        amount <= 0 ||
-        amount > balance + 0.001
-      ) {
-        toastMsg("Informe um valor válido dentro do saldo.");
-        return;
-      }
+  // ABRIR A FICHA DO CLIENTE NO MODAL EXISTENTE
+  document.querySelectorAll("[data-finance-client]").forEach(button => {
 
-      button.disabled = true;
+    button.onclick = () => {
 
-      try {
-        await registerInstallmentPayment(item, amount);
-      } catch (error) {
-        console.error("Erro ao registrar recebimento:", error);
-        toastMsg(error.message || "Erro ao registrar recebimento.");
-        button.disabled = false;
-        return;
-      }
+      const id = button.dataset.financeClient;
 
-      renderInstallments();
-      renderDashboard();
-      renderCalendar();
-      renderSales();
+      // Abre o modal original de clientes.
+      openManagementModal("clients");
 
-      if (typeof renderCashHistory === "function") {
-        renderCashHistory();
-      }
-
-      toastMsg("Recebimento registrado no caixa.");
+      // Abre a ficha e o histórico do cliente selecionado.
+      renderClientHistory(id);
     };
   });
 }
+
 
 document.querySelectorAll("[data-finance-filter]").forEach(button => {
   button.addEventListener("click", () => {
@@ -5500,67 +5556,393 @@ document.querySelectorAll("[data-finance-filter]").forEach(button => {
   });
 });
 
-// CALENDÁRIO
+
+// CALENDÁRIO FINANCEIRO — DADOS E SALDOS REAIS
 function renderCalendar(){
- const year=calendarDate.getFullYear();
- const month=calendarDate.getMonth();
 
- $("#calendarMonth").textContent=calendarDate.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
 
- const first=new Date(year,month,1);
- const offset=first.getDay();
- const days=new Date(year,month+1,0).getDate();
+  $("#calendarMonth").textContent =
+    calendarDate.toLocaleDateString("pt-BR", {
+      month: "long",
+      year: "numeric"
+    });
 
- let cells="";
+  const first = new Date(year, month, 1);
+  const offset = first.getDay();
+  const days = new Date(year, month + 1, 0).getDate();
 
- for(let i=0;i<offset;i++){
-  cells+='<div class="calendar-day muted"></div>';
- }
+  let cells = "";
 
- for(let day=1;day<=days;day++){
-  const key=dateISO(new Date(year,month,day));
-  const items=installments.filter(i=>i.dueDate===key);
-  const statuses=items.map(dueStatus);
+  for(let i = 0; i < offset; i++){
+    cells += '<div class="calendar-day muted"></div>';
+  }
 
-  const cls=statuses.includes("late")
-   ?"has-late"
-   :statuses.includes("soon")
-    ?"has-soon"
-    :statuses.includes("paid")
-     ?"has-paid"
-     :"";
+  for(let day = 1; day <= days; day++){
 
-  cells+=`
-   <button class="calendar-day ${cls} ${selectedCalendarDay===key?"selected":""}" data-day="${key}">
-    <strong>${day}</strong>
-    ${items.length?`<small>${items.length} parcela(s)</small>`:""}
-   </button>
-  `;
- }
+    const key = dateISO(new Date(year, month, day));
 
- $("#calendarGrid").innerHTML=cells;
+    const items = installments.filter(i => i.dueDate === key);
+    const statuses = items.map(dueStatus);
 
- $("#calendarGrid").querySelectorAll("[data-day]").forEach(b=>{
-  b.onclick=()=>{
-   selectedCalendarDay=b.dataset.day;
-   renderCalendar();
+    const cls = statuses.includes("late")
+      ? "has-late"
+      : statuses.includes("soon")
+        ? "has-soon"
+        : statuses.includes("pending")
+          ? "has-soon"
+          : statuses.includes("paid")
+            ? "has-paid"
+            : "";
 
-   const items=installments.filter(i=>i.dueDate===selectedCalendarDay);
+    cells += `
+      <button
+        type="button"
+        class="calendar-day ${cls} ${selectedCalendarDay === key ? "selected" : ""}"
+        data-day="${key}"
+      >
+        <strong>${day}</strong>
+        ${items.length ? `<small>${items.length} parcela(s)</small>` : ""}
+      </button>
+    `;
+  }
 
-   $("#calendarDayDetails").innerHTML=`
-    <h4>${parseDate(selectedCalendarDay).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}</h4>
-   `+(items.map(i=>`
-    <div class="compact-row">
-     <span>
-      ${esc(i.clientName)} · ${esc(i.productName)}
-      <small>${badge(dueStatus(i))}</small>
-     </span>
-     <strong>${money(i.amount)}</strong>
-    </div>
-   `).join("")||"Nenhum vencimento neste dia.");
-  };
- });
+  $("#calendarGrid").innerHTML = cells;
+
+
+
+// =============================================
+// MINI DASHBOARD FINANCEIRO DO MÊS SELECIONADO
+// =============================================
+
+const isSameMonth = (dateValue) => {
+  if (!dateValue) return false;
+
+  const date = new Date(dateValue);
+
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.getFullYear() === year &&
+    date.getMonth() === month
+  );
+};
+
+// 1. TOTAL RECEBIDO NAS VENDAS
+let receivedFromSales = 0;
+
+(sales || []).forEach(sale => {
+  (sale.payments || []).forEach(payment => {
+    if (isSameMonth(payment.date || payment.paidAt)) {
+      receivedFromSales += Number(payment.amount || 0);
+    }
+  });
+});
+
+// 2. TOTAL RECEBIDO NAS PARCELAS
+let receivedFromInstallments = 0;
+
+(installments || []).forEach(item => {
+  (item.payments || []).forEach(payment => {
+    if (isSameMonth(payment.paidAt || payment.date)) {
+      receivedFromInstallments += Number(payment.amount || 0);
+    }
+  });
+});
+
+const monthlyReceived =
+  receivedFromSales + receivedFromInstallments;
+
+// 3. LUCRO REAL SOBRE O DINHEIRO RECEBIDO NO MÊS
+let monthlyProfit = 0;
+let monthlySalesCount = 0;
+
+// Localiza cada venda pelo ID
+const salesMap = new Map(
+  (sales || []).map(sale => [String(sale.id), sale])
+);
+
+// Calcula o lucro proporcional de cada pagamento recebido
+const calculateReceivedProfit = (sale, paymentAmount) => {
+  const saleTotal = Number(sale?.total || 0);
+
+  if (saleTotal <= 0) return 0;
+
+  const saleProfit = Number(
+    sale.profit ??
+    Math.max(0, saleTotal - Number(sale.costTotal || 0))
+  );
+
+  const profitRate = saleProfit / saleTotal;
+
+  return Number(paymentAmount || 0) * profitRate;
+};
+
+// 3.1 Entradas e pagamentos registrados diretamente nas vendas
+(sales || []).forEach(sale => {
+
+  if (isSameMonth(sale.date)) {
+    monthlySalesCount++;
+  }
+
+  (sale.payments || []).forEach(payment => {
+
+    if (isSameMonth(payment.date || payment.paidAt)) {
+      monthlyProfit += calculateReceivedProfit(
+        sale,
+        payment.amount
+      );
+    }
+
+  });
+});
+
+// 3.2 Pagamentos recebidos das parcelas
+(installments || []).forEach(item => {
+
+  const sale = salesMap.get(String(item.saleId));
+
+  if (!sale) return;
+
+  (item.payments || []).forEach(payment => {
+
+    if (isSameMonth(payment.paidAt || payment.date)) {
+      monthlyProfit += calculateReceivedProfit(
+        sale,
+        payment.amount
+      );
+    }
+
+  });
+
+});
+
+// Arredonda o lucro para duas casas decimais
+monthlyProfit = Number(monthlyProfit.toFixed(2));
+
+// 4. CRIAR OU ATUALIZAR O DASHBOARD
+let monthlyBox = document.querySelector("#calendarMonthlyReceived");
+
+if (!monthlyBox) {
+  monthlyBox = document.createElement("div");
+  monthlyBox.id = "calendarMonthlyReceived";
+
+  $("#calendarGrid").insertAdjacentElement("afterend", monthlyBox);
 }
+
+const monthName = calendarDate.toLocaleDateString("pt-BR", {
+  month: "long",
+  year: "numeric"
+});
+
+monthlyBox.innerHTML = `
+  <div class="monthly-dashboard-heading">
+    <div>
+      <small>RESUMO FINANCEIRO</small>
+      <strong>${monthName}</strong>
+    </div>
+    <span>RESULTADO DO MÊS</span>
+  </div>
+
+  <div class="monthly-dashboard-grid">
+
+    <div class="monthly-dashboard-card received">
+      <div class="monthly-dashboard-card-top">
+        <span class="monthly-dashboard-icon">R$</span>
+        <small>RECEBIDO</small>
+      </div>
+      <strong>${money(monthlyReceived)}</strong>
+      <span>Dinheiro que entrou no mês</span>
+    </div>
+
+    <div class="monthly-dashboard-card profit">
+      <div class="monthly-dashboard-card-top">
+        <span class="monthly-dashboard-icon">↗</span>
+        <small>LUCRO</small>
+      </div>
+      <strong>${money(monthlyProfit)}</strong>
+      <span>Lucro das vendas realizadas</span>
+    </div>
+
+    <div class="monthly-dashboard-card sales">
+      <div class="monthly-dashboard-card-top">
+        <span class="monthly-dashboard-icon">▤</span>
+        <small>VENDAS</small>
+      </div>
+      <strong>${monthlySalesCount}</strong>
+      <span>Vendas realizadas no mês</span>
+    </div>
+
+  </div>
+`;
+
+
+  const details = $("#calendarDayDetails");
+
+  // FECHAR JANELA DO DIA
+  const closeDayModal = () => {
+    details.classList.remove("calendar-day-modal-open");
+  };
+
+  // CLICAR EM UM DIA
+  $("#calendarGrid").querySelectorAll("[data-day]").forEach(button => {
+
+    button.onclick = () => {
+
+      selectedCalendarDay = button.dataset.day;
+
+      const items = installments.filter(
+        item => item.dueDate === selectedCalendarDay
+      );
+
+      // AGRUPAR PARCELAS POR CLIENTE
+      const grouped = new Map();
+
+      items.forEach(item => {
+
+        const id = item.clientId
+          ? String(item.clientId)
+          : "direct-" + String(item.clientName || "Venda direta");
+
+        if(!grouped.has(id)){
+          grouped.set(id, []);
+        }
+
+        grouped.get(id).push(item);
+      });
+
+      const clientRows = [...grouped.entries()].map(([id, clientItems]) => {
+
+        const client = clients.find(
+          c => String(c.id) === String(clientItems[0].clientId)
+        );
+
+        const name =
+          client?.name ||
+          clientItems[0].clientName ||
+          "Cliente";
+
+        const original = clientItems.reduce(
+          (sum, item) => sum + Number(item.amount || 0),
+          0
+        );
+
+        const received = clientItems.reduce(
+          (sum, item) => sum + Number(item.paidAmount || 0),
+          0
+        );
+
+        const balance = Math.max(0, original - received);
+
+        const statusList = clientItems.map(dueStatus);
+
+        const status = balance <= 0.009
+          ? "paid"
+          : statusList.includes("late")
+            ? "late"
+            : statusList.includes("soon")
+              ? "soon"
+              : "pending";
+
+        const statusText = {
+          paid: "QUITADO",
+          late: "ATRASADO",
+          soon: "VENCE EM BREVE",
+          pending: "EM ABERTO"
+        };
+
+        const canOpenHistory = Boolean(client?.id);
+
+        return `
+          <button
+            type="button"
+            class="calendar-client-row"
+            ${canOpenHistory ? `data-calendar-client="${esc(String(client.id))}"` : "disabled"}
+          >
+            <span class="calendar-client-status ${status}"></span>
+
+            <span class="calendar-client-info">
+              <strong>${esc(name)}</strong>
+              <small>
+                ${clientItems.length} parcela(s) · ${statusText[status]}
+              </small>
+              <small>
+                Recebido: ${money(received)}
+              </small>
+            </span>
+
+            <span class="calendar-client-balance">
+              <strong>${money(balance)}</strong>
+              <small>Saldo restante</small>
+            </span>
+
+            ${canOpenHistory ? '<span class="calendar-client-arrow">›</span>' : ""}
+          </button>
+        `;
+      }).join("");
+
+      details.innerHTML = `
+        <div class="calendar-day-modal-card">
+
+          <div class="calendar-day-modal-header">
+            <div>
+              <small>VENCIMENTOS DO DIA</small>
+              <h3>
+                ${parseDate(selectedCalendarDay).toLocaleDateString(
+                  "pt-BR",
+                  { day: "numeric", month: "long", year: "numeric" }
+                )}
+              </h3>
+            </div>
+
+            <button type="button" data-close-calendar-day>×</button>
+          </div>
+
+          <div class="calendar-day-client-list">
+            ${clientRows || `
+              <div class="empty">
+                Nenhum vencimento neste dia.
+              </div>
+            `}
+          </div>
+
+        </div>
+      `;
+
+      details.classList.add("calendar-day-modal-open");
+
+      // FECHAR
+      details.querySelector("[data-close-calendar-day]").onclick =
+        closeDayModal;
+
+      // CLICAR NO CLIENTE E ABRIR HISTÓRICO
+      details.querySelectorAll("[data-calendar-client]").forEach(clientButton => {
+
+        clientButton.onclick = () => {
+
+          const clientId = clientButton.dataset.calendarClient;
+
+          closeDayModal();
+
+          openManagementModal("clients");
+
+          renderClientHistory(clientId);
+        };
+      });
+
+      // ATUALIZAR DESTAQUE DO DIA
+      renderCalendar();
+    };
+  });
+
+  // FECHAR AO CLICAR FORA DO CARTÃO
+  details.onclick = event => {
+    if(event.target === details){
+      closeDayModal();
+    }
+  };
+}
+
 
 $("#calendarPrev").onclick=()=>{
  calendarDate.setMonth(calendarDate.getMonth()-1);
