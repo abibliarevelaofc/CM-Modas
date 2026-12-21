@@ -1,36 +1,86 @@
 
-const webpush = require("web-push");
+// ========================================
+// ENVIAR PUSH QUANDO A QUANTIDADE MUDAR
+// SÓ ATUALIZA O ESTADO DEPOIS DO ENVIO
+// ========================================
 
-const publicKey = process.env.VAPID_PUBLIC_KEY;
-const privateKey = process.env.VAPID_PRIVATE_KEY;
-
-if (!publicKey || !privateKey) {
-  console.warn("Chaves VAPID não configuradas.");
-} else {
-  webpush.setVapidDetails(
-    "mailto:admin@cmmodas.com.br",
-    publicKey,
-    privateKey
-  );
-}
-
-async function enviarPush(subscription, payload) {
-  if (!publicKey || !privateKey) {
-    throw new Error("Chaves VAPID não configuradas.");
-  }
-
+async function notificarMudancaPessoasOnline(online) {
   try {
-    await webpush.sendNotification(
-      subscription,
-      JSON.stringify(payload)
-    );
-    return true;
-  } catch (error) {
-    if (error.statusCode === 404 || error.statusCode === 410) {
-      return false;
+    const chave = "catalogo-online";
+
+    // Consulta a última quantidade realmente notificada.
+    const estado = await OnlineNotificationState.findOne({
+      key: chave
+    }).lean();
+
+    if (estado && Number(estado.online) === Number(online)) {
+      return;
     }
-    throw error;
+
+    // Busca os dispositivos cadastrados.
+    const dispositivos = await PushSubscription.find().lean();
+
+    // Sem dispositivos, não marca a quantidade como notificada.
+    // Assim, uma próxima chamada poderá tentar novamente.
+    if (!dispositivos.length) return;
+
+    let falhaEnvio = false;
+
+    await Promise.allSettled(
+      dispositivos.map(async dispositivo => {
+        try {
+          await enviarPush(
+            dispositivo.subscription,
+            {
+              type: "online_count",
+              online,
+              title: "CM MODAS | Catálogo ao Vivo",
+              url: "/painel/"
+            }
+          );
+
+        } catch (erro) {
+          if (
+            erro.statusCode === 404 ||
+            erro.statusCode === 410
+          ) {
+            await PushSubscription.deleteOne({
+              _id: dispositivo._id
+            });
+            return;
+          }
+
+          falhaEnvio = true;
+
+          console.error(
+            "Erro ao atualizar pessoas online:",
+            erro.message
+          );
+        }
+      })
+    );
+
+    // Se algum envio falhou, deixa para tentar novamente.
+    if (falhaEnvio) return;
+
+    // Só registra a quantidade depois dos envios concluídos.
+    await OnlineNotificationState.updateOne(
+      { key: chave },
+      {
+        $set: { online },
+        $setOnInsert: { key: chave }
+      },
+      { upsert: true }
+    );
+
+    console.log(
+      `[CM MODAS] Notificação enviada: ${online} pessoa(s) online.`
+    );
+
+  } catch (erro) {
+    console.error(
+      "Erro na notificação de pessoas online:",
+      erro.message
+    );
   }
 }
-
-module.exports = { enviarPush };
