@@ -1,4 +1,4 @@
-const CACHE_NAME = "cm-painel-v2";
+const CACHE_NAME = "cm-painel-v3";
 
 const APP_FILES = [
   "/painel/",

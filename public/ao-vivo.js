@@ -14,15 +14,13 @@ const chartCanvas = document.getElementById("movementChart");
 const chartEmpty = document.getElementById("chartEmpty");
 
 let adminKey =
-  sessionStorage.getItem("cm_admin_key") ||
-  sessionStorage.getItem("92533911_") ||
+  localStorage.getItem("cm_admin_key") ||
+  localStorage.getItem("92533911_") ||
   "";
 
 let intervaloPainel = null;
 let periodoAtual = "today";
 let ultimosDados = null;
-
-
 // ========================================
 // CM MODAS — ALERTA SONORO DE NOVA VISITA
 // ========================================
@@ -458,7 +456,7 @@ async function conectarPainel() {
 // Não dispara alarmes para visitas antigas.
 ultimaVisitaVerificada = Date.now();
 
-    sessionStorage.setItem("cm_admin_key", adminKey);
+    localStorage.setItem("cm_admin_key", adminKey);
     sessionStorage.removeItem("92533911_");
 
     preencherIndicadores(dados);
@@ -512,6 +510,7 @@ document.querySelectorAll(".movement-period").forEach(botao => {
 // ATIVAR NOTIFICAÇÕES PUSH
 // ========================================
 
+
 async function ativarNotificacoes() {
   try {
     if (!adminKey) {
@@ -523,38 +522,26 @@ async function ativarNotificacoes() {
       !("PushManager" in window) ||
       !("Notification" in window)
     ) {
-      throw new Error(
-        "Este navegador não oferece suporte a notificações push."
-      );
+      throw new Error("Este navegador não oferece suporte a notificações Push.");
     }
 
     ativarBtn.disabled = true;
-    atualizarStatus("Solicitando permissão...");
+    atualizarStatus("Solicitando permissão para notificações...");
 
     const permissao = await Notification.requestPermission();
 
     if (permissao !== "granted") {
-      throw new Error(
-        "Permissão de notificações não concedida."
-      );
+      throw new Error("Permissão de notificações não concedida.");
     }
 
-    atualizarStatus("Registrando dispositivo...");
+    atualizarStatus("Preparando aplicativo...");
 
     const registro = await navigator.serviceWorker.register(
-  "/painel/painel-sw.js",
-  {
-    scope: "/painel/"
-  }
-);
+      "/painel/painel-sw.js",
+      { scope: "/painel/" }
+    );
 
-await registro.update();
-
-if (!registro.active) {
-  await navigator.serviceWorker.ready;
-}
-
-    
+    await navigator.serviceWorker.ready;
 
     const respostaChave = await fetch(
       "/api/push/public-key",
@@ -562,17 +549,13 @@ if (!registro.active) {
     );
 
     if (!respostaChave.ok) {
-      throw new Error(
-        "Não foi possível obter a chave pública VAPID."
-      );
+      throw new Error("Erro ao consultar a chave VAPID.");
     }
 
     const dadosChave = await respostaChave.json();
 
     if (!dadosChave.publicKey) {
-      throw new Error(
-        "Chave pública VAPID não configurada."
-      );
+      throw new Error("Chave pública VAPID não configurada.");
     }
 
     let subscription =
@@ -587,7 +570,7 @@ if (!registro.active) {
       });
     }
 
-    atualizarStatus("Salvando dispositivo no servidor...");
+    atualizarStatus("Registrando este celular no servidor...");
 
     const respostaCadastro = await fetch(
       "/api/push/subscribe",
@@ -598,28 +581,37 @@ if (!registro.active) {
           "x-admin-api-key": adminKey
         },
         body: JSON.stringify({
-          subscription
+          subscription: subscription.toJSON()
         })
       }
     );
 
-    if (!respostaCadastro.ok) {
+    const resultado = await respostaCadastro.json();
+
+    if (!respostaCadastro.ok || !resultado.success) {
       throw new Error(
-        "Não foi possível cadastrar o dispositivo."
+        resultado.message || "Não foi possível registrar o celular."
       );
     }
 
     atualizarStatus(
-      "Notificações ativadas neste dispositivo!"
+      "Celular cadastrado! Notificações Push ativadas."
     );
 
     ativarBtn.textContent = "NOTIFICAÇÕES ATIVADAS";
 
+    console.log("CM MODAS — dispositivo cadastrado:", subscription.endpoint);
+
   } catch (erro) {
+    console.error("Erro nas notificações Push:", erro);
+
     atualizarStatus(erro.message);
+
+  } finally {
     ativarBtn.disabled = false;
   }
 }
+
 
 // ========================================
 // EVENTOS
@@ -657,61 +649,87 @@ if (adminKey) {
 }
 
 // ========================================
-// CM MODAS — DOWNLOAD DO PAINEL AO VIVO
+// RESTAURAR PAINEL AUTOMATICAMENTE
+// ========================================
+
+async function restaurarPainelAutomaticamente() {
+  if (!adminKey) return;
+
+  if (adminKeyInput) {
+    adminKeyInput.value = adminKey;
+  }
+
+  try {
+    await conectarPainel();
+  } catch (error) {
+    console.error("Erro ao restaurar conexão do painel:", error);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    restaurarPainelAutomaticamente
+  );
+} else {
+  restaurarPainelAutomaticamente();
+}
+
+
+// ========================================
+// CM MODAS — INSTALAR PAINEL AO VIVO
 // ========================================
 
 const downloadLivePanelBtn =
   document.getElementById("downloadLivePanel");
+
+let promptInstalacaoPainel = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  promptInstalacaoPainel = event;
+
+  if (downloadLivePanelBtn) {
+    downloadLivePanelBtn.disabled = false;
+    downloadLivePanelBtn.textContent = "↓ INSTALAR PAINEL";
+  }
+});
 
 if (downloadLivePanelBtn) {
   downloadLivePanelBtn.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
 
-    const botao = downloadLivePanelBtn;
+    // Se já estiver instalado, abrir o painel.
+    if (
+      window.matchMedia("(display-mode: standalone)").matches
+    ) {
+      window.location.href = "/painel/";
+      return;
+    }
 
-    botao.disabled = true;
-    botao.textContent = "BAIXANDO...";
+    // Se o navegador disponibilizou a instalação.
+    if (promptInstalacaoPainel) {
+      promptInstalacaoPainel.prompt();
 
-    try {
-      const resposta = await fetch("/ao-vivo.html", {
-        cache: "no-store"
-      });
+      const resultado = await promptInstalacaoPainel.userChoice;
 
-      if (!resposta.ok) {
-        throw new Error("Não foi possível baixar o painel.");
+      if (resultado.outcome === "accepted") {
+        downloadLivePanelBtn.textContent = "✓ PAINEL INSTALADO";
+      } else {
+        downloadLivePanelBtn.textContent = "↓ INSTALAR PAINEL";
       }
 
-      const conteudo = await resposta.blob();
-
-      const url = URL.createObjectURL(conteudo);
-
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "CM-MODAS-Painel-Ao-Vivo.html";
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-      botao.textContent = "✓ PAINEL BAIXADO";
-
-    } catch (erro) {
-      console.error("Erro no download:", erro);
-      botao.textContent = "ERRO AO BAIXAR";
-
-    } finally {
-      botao.disabled = false;
-
-      setTimeout(() => {
-        botao.textContent = "↓ BAIXAR PAINEL";
-      }, 2500);
+      promptInstalacaoPainel = null;
+      return;
     }
+
+    // Se não houver convite automático, abrir o painel.
+    window.open("/painel/", "_blank");
   });
 }
 
+// Registrar o Service Worker do painel.
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register(
     "/painel/painel-sw.js",
@@ -743,68 +761,3 @@ function converterChaveVapid(base64String) {
   );
 }
 
-async function ativarNotificacoesPush(chaveAdmin) {
-  try {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      throw new Error("Este navegador não oferece suporte a notificações Push.");
-    }
-
-    const permissao = await Notification.requestPermission();
-
-    if (permissao !== "granted") {
-      throw new Error("Permissão de notificação não concedida.");
-    }
-
-    const respostaChave = await fetch("/api/push/public-key", {
-      cache: "no-store"
-    });
-
-    const dadosChave = await respostaChave.json();
-
-    if (!dadosChave.publicKey) {
-      throw new Error("Chave pública VAPID não configurada.");
-    }
-
-    const registration = await navigator.serviceWorker.ready;
-
-    let subscription =
-      await registration.pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: converterChaveVapid(
-          dadosChave.publicKey
-        )
-      });
-    }
-
-    const resposta = await fetch("/api/push/subscribe", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-api-key": chaveAdmin
-      },
-      body: JSON.stringify({
-        subscription: subscription.toJSON()
-      })
-    });
-
-    const resultado = await resposta.json();
-
-    if (!resposta.ok || !resultado.success) {
-      throw new Error(
-        resultado.message || "Não foi possível cadastrar o dispositivo."
-      );
-    }
-
-    console.log("CM MODAS: notificações ativadas neste dispositivo.");
-
-    return true;
-
-  } catch (erro) {
-    console.error("Erro ao ativar notificações:", erro);
-    alert(erro.message || "Não foi possível ativar as notificações.");
-    return false;
-  }
-}

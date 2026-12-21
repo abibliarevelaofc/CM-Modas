@@ -556,193 +556,114 @@
        INSTALAÇÃO PWA DO PAINEL
   ====================================================== -->
 
-  <script>
-    (() => {
+<script>
+(() => {
+  "use strict";
 
-      "use strict";
+  const installButton = document.getElementById("installPainelBtn");
+  const installHelp = document.getElementById("installPainelHelp");
 
-      const installButton =
-        document.getElementById("installPainelBtn");
+  let deferredPrompt = null;
 
-      const installHelp =
-        document.getElementById("installPainelHelp");
+  const isStandalone = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
 
-      let deferredPrompt = null;
+  function showHelp(message) {
+    installHelp.textContent = message;
+    installHelp.classList.add("visible");
+  }
 
-      function isStandalone() {
+  // Verifica se já está instalado.
+  if (isStandalone()) {
+    installButton.hidden = true;
+    showHelp("Aplicativo CM MODAS instalado e pronto para uso.");
+  }
 
-        return (
-          window.matchMedia("(display-mode: standalone)").matches ||
-          window.navigator.standalone === true
-        );
+  // Recebe a autorização de instalação do navegador.
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredPrompt = event;
 
-      }
+    if (!isStandalone()) {
+      installButton.hidden = false;
+      showHelp("Seu aplicativo está pronto para instalação.");
+    }
+  });
 
-      function showHelp(message) {
+  // Botão de instalação.
+  installButton.addEventListener("click", async () => {
+    if (isStandalone()) {
+      showHelp("O aplicativo já está instalado.");
+      return;
+    }
 
-        installHelp.textContent = message;
+    if (!deferredPrompt) {
+      showHelp(
+        "O navegador ainda não liberou a instalação automática. " +
+        "No Chrome, abra o menu ⋮ e escolha 'Instalar aplicativo' " +
+        "ou 'Adicionar à tela inicial'."
+      );
+      return;
+    }
 
-        installHelp.classList.add("visible");
+    try {
+      deferredPrompt.prompt();
 
-      }
+      const result = await deferredPrompt.userChoice;
+      deferredPrompt = null;
 
-
-      // Se já estiver instalado, não mostra a instalação.
-
-      if (isStandalone()) {
-
+      if (result.outcome === "accepted") {
+        showHelp("Instalação solicitada com sucesso!");
         installButton.hidden = true;
+      } else {
+        showHelp("Instalação cancelada. Você pode tentar novamente.");
+      }
+    } catch (error) {
+      console.error("Erro na instalação:", error);
+      showHelp("Não foi possível iniciar a instalação. Tente pelo menu do navegador.");
+    }
+  });
 
-        showHelp(
-          "Aplicativo CM MODAS instalado e pronto para uso."
+  // iPhone e iPad.
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent);
+
+  if (isIOS && isSafari && !isStandalone()) {
+    installButton.hidden = true;
+    showHelp(
+      "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início."
+    );
+  }
+
+  // Confirmação da instalação.
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    installButton.hidden = true;
+    showHelp("CM MODAS instalado com sucesso!");
+  });
+
+  // Registro do Service Worker exclusivo do painel.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", async () => {
+      try {
+        await navigator.serviceWorker.register(
+          "/painel/painel-sw.js",
+          { scope: "/painel/" }
         );
 
+        await navigator.serviceWorker.ready;
+
+        console.log("Service Worker CM MODAS registrado.");
+      } catch (error) {
+        console.error("Erro no Service Worker:", error);
       }
+    });
+  }
 
+})();
+</script>
 
-      // Android / Chrome / navegadores compatíveis.
-
-      window.addEventListener(
-        "beforeinstallprompt",
-        event => {
-
-          event.preventDefault();
-
-          deferredPrompt = event;
-
-          if (!isStandalone()) {
-
-            installButton.hidden = false;
-
-            installHelp.classList.remove("visible");
-
-          }
-
-        }
-      );
-
-
-      // Clique para instalar.
-
-      installButton.addEventListener(
-        "click",
-        async () => {
-
-          if (!deferredPrompt) {
-
-            showHelp(
-              "A instalação ainda não está disponível neste navegador. " +
-              "Abra o menu do navegador e procure a opção " +
-              "'Instalar aplicativo' ou 'Adicionar à tela inicial'."
-            );
-
-            return;
-
-          }
-
-          deferredPrompt.prompt();
-
-          const result =
-            await deferredPrompt.userChoice;
-
-          deferredPrompt = null;
-
-          installButton.hidden = true;
-
-          if (result && result.outcome === "accepted") {
-
-            showHelp(
-              "Instalação solicitada. O aplicativo ficará disponível na tela inicial."
-            );
-
-          } else {
-
-            showHelp(
-              "Instalação não concluída. Você poderá tentar novamente pelo navegador."
-            );
-
-          }
-
-        }
-      );
-
-
-      // iPhone / iPad: instalação manual pelo Safari.
-
-      const isIOS =
-        /iphone|ipad|ipod/i.test(navigator.userAgent);
-
-      const isSafari =
-        /^((?!chrome|android|crios|fxios|edgios).)*safari/i
-          .test(navigator.userAgent);
-
-      if (
-        isIOS &&
-        isSafari &&
-        !isStandalone()
-      ) {
-
-        installButton.hidden = true;
-
-        showHelp(
-          "Para instalar no iPhone: toque em Compartilhar no Safari e depois em 'Adicionar à Tela de Início'."
-        );
-
-      }
-
-
-      // Confirmação após a instalação.
-
-      window.addEventListener(
-        "appinstalled",
-        () => {
-
-          deferredPrompt = null;
-
-          installButton.hidden = true;
-
-          showHelp(
-            "CM MODAS instalado com sucesso!"
-          );
-
-        }
-      );
-
-
-      // Service Worker EXCLUSIVO do painel.
-
-      if ("serviceWorker" in navigator) {
-
-        window.addEventListener("load", async () => {
-
-          try {
-
-            await navigator.serviceWorker.register(
-              "/painel/painel-sw.js",
-              {
-                scope: "/painel/"
-              }
-            );
-
-            console.log(
-              "Service Worker do Painel CM MODAS registrado."
-            );
-
-          } catch (error) {
-
-            console.error(
-              "Erro ao registrar o aplicativo do painel:",
-              error
-            );
-
-          }
-
-        });
-
-      }
-
-    })();
-  </script>
 
 </body>
 </html>

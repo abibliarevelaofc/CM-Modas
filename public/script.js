@@ -6611,3 +6611,16 @@ if ("serviceWorker" in navigator) {
 
   updateMusicButton();
 })();
+
+// ========================================
+// CM MODAS — ABRIR PAINEL AO VIVO
+// ========================================
+
+const downloadLivePanelBtn =
+  document.getElementById("downloadLivePanel");
+
+if (downloadLivePanelBtn) {
+  downloadLivePanelBtn.addEventListener("click", () => {
+    window.location.href = "/painel/";
+  });
+}
