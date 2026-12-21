@@ -1002,6 +1002,7 @@ app.get("/api/sales", asyncRoute(async (req, res) => {
 }));
 
 
+
 app.post("/api/sales", asyncRoute(async (req, res) => {
   const data = req.body || {};
   const sale = data.sale || {};
@@ -1193,6 +1194,347 @@ app.post("/api/sales", asyncRoute(async (req, res) => {
     await session.endSession();
   }
 }));
+
+
+
+
+// ============================================================
+// CM MODAS — EDITAR VENDA EXISTENTE
+// Atualiza produtos, valores, estoque e parcelas.
+// Preserva todos os recebimentos já realizados.
+// ============================================================
+
+app.patch("/api/sales/:id", asyncRoute(async (req, res) => {
+  const saleId = String(req.params.id);
+  const data = req.body || {};
+  const items = Array.isArray(data.items) ? data.items : [];
+
+  if (!items.length) {
+    return res.status(400).json({
+      erro: "O pedido precisa ter pelo menos um produto."
+    });
+  }
+
+  const discount = roundMoney(toNumber(data.discount));
+
+  if (!Number.isFinite(discount) || discount < 0) {
+    return res.status(400).json({
+      erro: "Desconto inválido."
+    });
+  }
+
+  const session = await mongoose.startSession();
+  let responseData;
+
+  try {
+    await session.withTransaction(async () => {
+
+      const sale = await Sale.findOne({ id: saleId }).session(session);
+
+      if (!sale) {
+        throw Object.assign(
+          new Error("Venda não encontrada."),
+          { statusCode: 404 }
+        );
+      }
+
+      if (!sale.items || !sale.items.length) {
+        throw Object.assign(
+          new Error("Esta venda antiga não possui itens editáveis."),
+          { statusCode: 400 }
+        );
+      }
+
+      // Quantidade original por produto.
+      const oldQuantities = new Map();
+
+      sale.items.forEach(item => {
+        const id = String(item.productId);
+        oldQuantities.set(
+          id,
+          (oldQuantities.get(id) || 0) + Number(item.qty || 0)
+        );
+      });
+
+      // Validar e agrupar os novos produtos.
+      const newQuantities = new Map();
+
+      for (const item of items) {
+        const productId = Number(item.productId);
+        const qty = Number(item.qty);
+        const unitPrice = roundMoney(toNumber(item.unitPrice, NaN));
+
+        if (
+          !Number.isInteger(productId) ||
+          !Number.isInteger(qty) ||
+          qty < 1 ||
+          !Number.isFinite(unitPrice) ||
+          unitPrice < 0
+        ) {
+          throw Object.assign(
+            new Error("Confira os produtos, quantidades e preços."),
+            { statusCode: 400 }
+          );
+        }
+
+        newQuantities.set(
+          String(productId),
+          (newQuantities.get(String(productId)) || 0) + qty
+        );
+      }
+
+      const affectedIds = [
+        ...new Set([
+          ...oldQuantities.keys(),
+          ...newQuantities.keys()
+        ])
+      ].map(Number);
+
+      const products = await Product.find({
+        id: { $in: affectedIds }
+      }).session(session);
+
+      const productMap = new Map(
+        products.map(p => [String(p.id), p])
+      );
+
+      // Atualizar estoque considerando a devolução dos itens
+      // antigos e a retirada dos novos.
+      const updatedStock = [];
+
+      for (const id of affectedIds) {
+        const product = productMap.get(String(id));
+
+        if (!product) {
+          throw Object.assign(
+            new Error("Um dos produtos selecionados não existe mais."),
+            { statusCode: 404 }
+          );
+        }
+
+        const oldQty = oldQuantities.get(String(id)) || 0;
+        const newQty = newQuantities.get(String(id)) || 0;
+
+        const nextStock = Number(product.stock || 0) + oldQty - newQty;
+
+        if (nextStock < 0) {
+          throw Object.assign(
+            new Error(
+              `Estoque insuficiente para ${product.name}. Disponível: ${Number(product.stock || 0) + oldQty}.`
+            ),
+            { statusCode: 409 }
+          );
+        }
+
+        product.stock = nextStock;
+        await product.save({ session });
+
+        updatedStock.push({
+          id: product.id,
+          stock: product.stock
+        });
+      }
+
+      // Montar os novos itens.
+      const newItems = items.map(item => {
+        const product = productMap.get(String(item.productId));
+
+        const previousItem = sale.items.find(
+          old => String(old.productId) === String(product.id)
+        );
+
+        const qty = Number(item.qty);
+        const unitPrice = roundMoney(toNumber(item.unitPrice));
+        const unitCost = roundMoney(
+          previousItem
+            ? previousItem.unitCost
+            : product.cost || 0
+        );
+
+        return {
+          productId: product.id,
+          productName: product.name,
+          qty,
+          unitPrice,
+          unitCost,
+          subtotal: roundMoney(qty * unitPrice)
+        };
+      });
+
+      const subtotal = roundMoney(
+        newItems.reduce((sum, item) => sum + item.subtotal, 0)
+      );
+
+      if (discount > subtotal) {
+        throw Object.assign(
+          new Error("O desconto não pode ser maior que o subtotal."),
+          { statusCode: 400 }
+        );
+      }
+
+      const total = roundMoney(subtotal - discount);
+
+      const costTotal = roundMoney(
+        newItems.reduce(
+          (sum, item) => sum + item.qty * item.unitCost,
+          0
+        )
+      );
+
+      // Preservar todos os recebimentos.
+      const saleInstallments = await Installment.find({
+        saleId
+      }).session(session);
+
+      const installmentReceived = roundMoney(
+        saleInstallments.reduce(
+          (sum, item) => sum + Number(item.paidAmount || 0),
+          0
+        )
+      );
+
+      const alreadyReceived = roundMoney(
+        Number(sale.entry || 0) + installmentReceived
+      );
+
+      if (total + 0.009 < alreadyReceived) {
+        throw Object.assign(
+          new Error(
+            "O novo total não pode ser menor que o valor já recebido: " +
+            alreadyReceived.toFixed(2)
+          ),
+          { statusCode: 400 }
+        );
+      }
+
+      const remaining = roundMoney(
+        Math.max(0, total - alreadyReceived)
+      );
+
+      // Distribuir o novo saldo nas parcelas ainda não quitadas.
+      const unpaid = saleInstallments.filter(item =>
+        Number(item.amount || 0) -
+        Number(item.paidAmount || 0) > 0.009
+      );
+
+      if (remaining <= 0.009) {
+
+        await Installment.deleteMany({
+          saleId,
+          paidAmount: { $lte: 0.009 }
+        }).session(session);
+
+        for (const item of saleInstallments) {
+          if (Number(item.paidAmount || 0) > 0.009) {
+            item.amount = roundMoney(item.paidAmount);
+            item.paid = true;
+            await item.save({ session });
+          }
+        }
+
+      } else {
+
+        if (!unpaid.length) {
+          const newInstallment = new Installment({
+            id: newId("p"),
+            saleId,
+            clientId: sale.clientId,
+            clientName: sale.clientName,
+            productName: newItems.map(i => i.productName).join(", "),
+            amount: remaining,
+            dueDate: null,
+            noDueDate: true,
+            paidAmount: 0,
+            paid: false,
+            payments: []
+          });
+
+          await newInstallment.save({ session });
+
+        } else {
+
+          const oldBalances = unpaid.map(item =>
+            Math.max(
+              0,
+              Number(item.amount || 0) -
+              Number(item.paidAmount || 0)
+            )
+          );
+
+          const oldTotal = oldBalances.reduce(
+            (sum, value) => sum + value,
+            0
+          );
+
+          let distributed = 0;
+
+          for (let i = 0; i < unpaid.length; i++) {
+            const item = unpaid[i];
+
+            const newBalance = i === unpaid.length - 1
+              ? roundMoney(remaining - distributed)
+              : roundMoney(
+                  oldTotal > 0
+                    ? remaining * oldBalances[i] / oldTotal
+                    : remaining / unpaid.length
+                );
+
+            distributed = roundMoney(distributed + newBalance);
+
+            item.amount = roundMoney(
+              Number(item.paidAmount || 0) + newBalance
+            );
+
+            item.productName = newItems
+              .map(i => i.productName)
+              .join(", ");
+
+            item.paid = false;
+
+            await item.save({ session });
+          }
+        }
+      }
+
+      // Atualizar venda.
+      sale.items = newItems;
+      sale.productId = newItems[0].productId;
+      sale.productName = newItems.map(i => i.productName).join(", ");
+      sale.qty = newItems.reduce((sum, i) => sum + i.qty, 0);
+
+      sale.subtotal = subtotal;
+      sale.discount = discount;
+      sale.total = total;
+      sale.costTotal = costTotal;
+      sale.profit = roundMoney(total - costTotal);
+
+      await sale.save({ session });
+
+      const updatedInstallments = await Installment.find({
+        saleId
+      }).session(session).lean();
+
+
+  sale.installmentCount = updatedInstallments.length;
+await sale.save({ session });
+
+      responseData = {
+        venda: sale.toObject(),
+        parcelas: updatedInstallments,
+        estoque: updatedStock
+      };
+    });
+
+    res.json({
+      sucesso: true,
+      ...responseData
+    });
+
+  } finally {
+    await session.endSession();
+  }
+}));
+
 
 // ========================================
 // PARCELAS E PAGAMENTOS

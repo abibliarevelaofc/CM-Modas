@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="banner-shopee.css">
 </head>
 <body>
 
@@ -75,25 +76,83 @@
 <!-- CATÁLOGO -->
 <section class="catalog active" id="catalog">
 
-<!-- ====================================================== -->
-<!-- INSTALAÇÃO DO APLICATIVO -->
-<!-- ====================================================== -->
+<!-- PROMOÇÃO SHOPEE -->
+<div class="shopee-promo-banner">
 
-  <!-- INSTALAÇÃO DO APLICATIVO CM MODAS -->
+    <div class="shopee-promo-icon">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path
+                d="M10 17h28l3 26H7l3-26Z"
+                fill="#ee4d2d"
+                stroke="#d9361e"
+                stroke-width="1"
+                stroke-linejoin="round"
+            />
+            <path
+                d="M17 19v-5a7 7 0 0 1 14 0v5"
+                fill="none"
+                stroke="#ee4d2d"
+                stroke-width="3.5"
+                stroke-linecap="round"
+            />
+            <path
+                d="M19 27c2-3 8-3 10 0 2 3-1 5-5 6-4 1-5 4-2 6"
+                fill="none"
+                stroke="#fff"
+                stroke-width="3"
+                stroke-linecap="round"
+            />
+        </svg>
+    </div>
+
+    <div class="shopee-promo-info">
+
+        <span class="shopee-promo-kicker">
+            CM MODAS · OFERTA ESPECIAL
+        </span>
+
+        <strong>COMPRE TAMBÉM NA SHOPEE!</strong>
+
+        <small>Todos os produtos com até 20% de desconto na Shopee!</small>
+
+        <a
+            href="https://br.shp.ee/6PkyRGgi"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shopee-promo-button"
+        >
+            VER LOJA NA SHOPEE
+        </a>
+
+    </div>
+
+    <div class="shopee-promo-discount">
+        <span>ATÉ</span>
+        <strong>20%</strong>
+        <small>OFF</small>
+    </div>
+
+</div>
+
+
+<!-- INSTALAÇÃO DO APLICATIVO CM MODAS -->
 <div class="install-app-banner" id="installAppBanner">
-  <div class="install-app-icon">
-  <img src="icons/icon-192.png" alt="CM MODAS">
+
+    <div class="install-app-icon">
+        <img src="icons/icon-192.png" alt="CM MODAS">
+    </div>
+
+    <div class="install-app-info">
+    <strong>CM MODAS</strong>
+    <small>Instale nosso catálogo na tela do seu celular.</small>
 </div>
 
-  <div class="install-app-info">
-    <strong>LEVE A CM MODAS COM VOCÊ</strong>
-    <small>Instale nosso catálogo na tela inicial do seu celular.</small>
-  </div>
+    <button type="button" id="installAppBtn">
+        <span>↓</span> INSTALAR
+    </button>
 
-  <button type="button" id="installAppBtn">
-    <span>↓</span> INSTALAR
-  </button>
 </div>
+
 
 <!-- ====================================================== -->
 <!-- SELEÇÃO DE COLEÇÃO -->

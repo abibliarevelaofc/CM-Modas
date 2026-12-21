@@ -1,0 +1,248 @@
+
+
+/* =========================================================
+   SHOPEE — BANNER FINO COMPACTO 3D
+========================================================= */
+
+.shopee-promo-banner {
+    position: relative;
+    isolation: isolate;
+
+    width: 100%;
+    min-height: 0;
+    height: 86px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 8px;
+    padding: 7px 10px;
+    margin: 0 0 10px;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    border-radius: 11px;
+    border: 1px solid rgba(255,210,160,.65);
+
+    background:
+        radial-gradient(ellipse at 85% 15%, rgba(255,193,89,.5), transparent 35%),
+        linear-gradient(115deg, #ff8500 0%, #f4511e 52%, #d91425 100%);
+
+    color: #fff;
+    text-decoration: none;
+
+    box-shadow:
+        0 2px 0 #b92b16,
+        0 4px 0 #922015,
+        0 6px 12px rgba(119,25,10,.2),
+        inset 0 1px 2px rgba(255,255,255,.45);
+}
+
+/* =========================================================
+   SACOLA
+========================================================= */
+
+.shopee-promo-icon {
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 11px;
+
+    background: linear-gradient(145deg,#fff,#fff1e9);
+
+    border: 1px solid rgba(255,255,255,.9);
+
+    box-shadow:
+        0 2px 0 #d8c6ba,
+        0 4px 7px rgba(90,20,0,.2),
+        inset 0 1px 3px #fff;
+}
+
+.shopee-promo-icon svg {
+    width: 33px;
+    height: 33px;
+
+    position: relative;
+    z-index: 2;
+
+    filter: drop-shadow(0 2px 2px rgba(130,35,10,.2));
+}
+
+/* =========================================================
+   TEXTO
+========================================================= */
+
+.shopee-promo-info {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    gap: 2px;
+}
+
+.shopee-promo-kicker {
+    font-size: 8px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: .8px;
+    color: #fff4df;
+}
+
+.shopee-promo-info strong {
+    font-size: clamp(13px, 3.8vw, 17px);
+    line-height: 1.05;
+    font-weight: 950;
+    letter-spacing: -.4px;
+
+    color: #fff;
+
+    white-space: nowrap;
+}
+
+.shopee-promo-info small {
+    font-size: 9px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: #fff0e5;
+}
+
+/* =========================================================
+   BOTÃO SHOPEE
+========================================================= */
+
+.shopee-promo-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 21px;
+    padding: 0 9px;
+    margin-top: 2px;
+
+    border-radius: 5px;
+
+    background: linear-gradient(145deg,#fff,#fff0e9);
+
+    color: #e83d24 !important;
+
+    font-size: 8px;
+    font-weight: 950;
+    letter-spacing: .4px;
+
+    text-decoration: none !important;
+    white-space: nowrap;
+
+    box-shadow:
+        0 2px 0 #c8c1bb,
+        0 3px 5px rgba(80,15,0,.18);
+}
+
+/* =========================================================
+   DESCONTO
+========================================================= */
+
+.shopee-promo-discount {
+    flex: 0 0 53px;
+    width: 53px;
+    height: 53px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+
+    border-radius: 9px;
+
+    background: linear-gradient(
+        145deg,
+        #fff477,
+        #ffdc00 55%,
+        #ffb900
+    );
+
+    color: #c51c16;
+
+    border: 1px solid rgba(255,255,255,.8);
+
+    box-shadow:
+        0 2px 0 #c58b00,
+        0 4px 7px rgba(70,15,0,.2),
+        inset 0 1px 3px rgba(255,255,255,.8);
+
+    transform: rotate(2deg);
+}
+
+.shopee-promo-discount span {
+    font-size: 7px;
+    line-height: 1;
+    font-weight: 950;
+}
+
+.shopee-promo-discount strong {
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 1000;
+}
+
+.shopee-promo-discount small {
+    font-size: 8px;
+    line-height: 1;
+    font-weight: 950;
+}
+
+/* =========================================================
+   CELULARES PEQUENOS
+========================================================= */
+
+@media (max-width: 360px) {
+    .shopee-promo-banner {
+        height: 80px;
+        padding: 6px 7px;
+        gap: 6px;
+    }
+
+    .shopee-promo-icon {
+        flex-basis: 38px;
+        width: 38px;
+        height: 38px;
+    }
+
+    .shopee-promo-icon svg {
+        width: 29px;
+        height: 29px;
+    }
+
+    .shopee-promo-info strong {
+        font-size: 12px;
+    }
+
+    .shopee-promo-info small {
+        font-size: 8px;
+    }
+
+    .shopee-promo-discount {
+        flex-basis: 47px;
+        width: 47px;
+        height: 47px;
+    }
+
+    .shopee-promo-discount strong {
+        font-size: 19px;
+    }
+}
+.shopee-promo-info small {
+    font-size: 9px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #fff8ef;
+}

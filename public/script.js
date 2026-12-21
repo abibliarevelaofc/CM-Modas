@@ -1589,10 +1589,18 @@ function renderAdminList(genderToOpen = null){
   $("#adminFemaleCount").textContent = female.length;
 
   if(genderToOpen){
-    adminListGender = genderToOpen;
-    modal.hidden = false;
-    modal.classList.add("open");
+
+  adminListGender = genderToOpen;
+
+  // Retira o modal de dentro do painel administrativo
+  // e posiciona diretamente no body.
+  if(modal.parentElement !== document.body){
+    document.body.appendChild(modal);
   }
+
+  modal.hidden = false;
+  modal.classList.add("open");
+}
 
   document.querySelectorAll("[data-admin-gender]").forEach(button => {
     button.classList.toggle(
@@ -3117,6 +3125,92 @@ function renderClients() {
   populateClientSelect();
 }
 
+
+// ============================================================
+// SALVAR ITENS DO PEDIDO — COMPARTILHADO PELO HISTÓRICO
+// ============================================================
+async function saveClientOrderItems(currentSale, editedItems, clientId, button) {
+button.disabled = true;
+
+try {
+  const response = await fetch(
+    `/api/sales/${encodeURIComponent(currentSale.id)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        items: editedItems,
+        discount: Number(currentSale.discount || 0)
+      })
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.sucesso) {
+    throw new Error(
+      result.erro ||
+      result.message ||
+      "Não foi possível atualizar o pedido."
+    );
+  }
+
+  // Atualiza a venda na memória
+  if (result.venda) {
+    const saleIndex = sales.findIndex(s =>
+      String(s.id) === String(currentSale.id)
+    );
+
+    if (saleIndex !== -1) {
+      sales[saleIndex] = result.venda;
+    }
+  }
+
+  // Atualiza somente as parcelas deste pedido
+  if (Array.isArray(result.parcelas)) {
+    const remainingInstallments = installments.filter(part =>
+      String(part.saleId) !== String(currentSale.id)
+    );
+
+    installments.splice(
+      0,
+      installments.length,
+      ...remainingInstallments,
+      ...result.parcelas
+    );
+  }
+
+  persistAll();
+
+  // Atualiza estoque e catálogo com os dados do servidor
+  await refreshCatalog();
+
+  renderClientHistory(
+    clientId,
+    currentSale.id
+  );
+
+  renderClients();
+  renderInstallments();
+  renderCalendar();
+  renderDashboard();
+  renderSales();
+
+  if (typeof renderCashHistory === "function") {
+    renderCashHistory();
+  }
+
+  toastMsg("Pedido atualizado com sucesso!");
+
+} catch (error) {
+  console.error("Erro ao editar pedido:", error);
+  button.disabled = false;
+  throw error;
+}
+}
+
 function renderClientHistory(id, expandedSaleId = null) {
   const c = clients.find(x => String(x.id) === String(id));
   if (!c) return;
@@ -3151,6 +3245,41 @@ function renderClientHistory(id, expandedSaleId = null) {
       : date.toLocaleString("pt-BR");
   };
 
+  const parseMoney = value => {
+    const normalized = String(value ?? "")
+      .trim()
+      .replace(/[R$\s]/g, "")
+      .replace(/\./g, "")
+      .replace(",", ".");
+
+    return Number(normalized);
+  };
+
+  // Compatibilidade com vendas antigas de um único produto.
+  const getSaleItems = sale => {
+    if (Array.isArray(sale.items) && sale.items.length) {
+      return sale.items.map(item => ({
+        productId: Number(item.productId ?? item.id),
+        productName: item.productName || item.name || "Produto",
+        qty: Number(item.qty || 0),
+        unitPrice: Number(item.unitPrice ?? item.price ?? 0),
+        unitCost: Number(item.unitCost || 0)
+      }));
+    }
+
+    if (sale.productId) {
+      return [{
+        productId: Number(sale.productId),
+        productName: sale.productName || "Produto",
+        qty: Number(sale.qty || 0),
+        unitPrice: Number(sale.unitPrice || 0),
+        unitCost: Number(sale.unitCost || 0)
+      }];
+    }
+
+    return [];
+  };
+
   const saleReceived = sale => {
     return Number(sale.entry || 0) +
       installments
@@ -3168,6 +3297,7 @@ function renderClientHistory(id, expandedSaleId = null) {
   const saleInstallments = sale => {
     return installments
       .filter(i => String(i.saleId) === String(sale.id))
+      .slice()
       .sort((a, b) => {
         if (!a.dueDate) return 1;
         if (!b.dueDate) return -1;
@@ -3241,15 +3371,14 @@ function renderClientHistory(id, expandedSaleId = null) {
       </div>
 
       <div class="client-history-content">
-
         ${
           items.length
             ? items.map(sale => {
                 const received = saleReceived(sale);
                 const balance = saleBalance(sale);
-                const products = (sale.items || [])
+                const products = getSaleItems(sale)
                   .map(item =>
-                    `${esc(item.productName || item.name || "Produto")} (${Number(item.qty || 0)} un.)`
+                    `${esc(item.productName)} (${item.qty} un.)`
                   )
                   .join(", ") || esc(sale.productName || "Produto");
 
@@ -3269,7 +3398,9 @@ function renderClientHistory(id, expandedSaleId = null) {
                         <small>Pedido nº ${esc(String(sale.id))}</small>
                       </div>
 
-                      <span class="client-sale-status ${paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"}">
+                      <span class="client-sale-status ${
+                        paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"
+                      }">
                         ${saleStatus(sale)}
                       </span>
                     </div>
@@ -3311,7 +3442,6 @@ function renderClientHistory(id, expandedSaleId = null) {
               </div>
             `
         }
-
       </div>
     </div>
 
@@ -3323,21 +3453,41 @@ function renderClientHistory(id, expandedSaleId = null) {
             const received = saleReceived(sale);
             const balance = saleBalance(sale);
             const paid = balance <= 0.009;
+            const saleItems = getSaleItems(sale);
 
-            const saleProducts = (sale.items || []).map(item => {
-              const qty = Number(item.qty || 0);
-              const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
-              const lineTotal = Number(
-                item.total ?? (qty * unitPrice)
-              );
+            const saleProducts = saleItems.map((item, index) => {
+              const lineTotal = item.qty * item.unitPrice;
 
               return `
                 <div class="client-order-product">
                   <div>
-                    <strong>${esc(item.productName || item.name || "Produto")}</strong>
-                    <small>${qty} unidade(s) × ${money(unitPrice)}</small>
+                    <strong>${esc(item.productName)}</strong>
+                    <small>
+                      ${item.qty} unidade(s) × ${money(item.unitPrice)}
+                    </small>
                   </div>
+
                   <strong>${money(lineTotal)}</strong>
+
+                  <div class="client-order-edit-actions">
+                    <button type="button"
+                      data-order-action="edit"
+                      data-order-index="${index}">
+                      EDITAR
+                    </button>
+
+                    <button type="button"
+                      data-order-action="replace"
+                      data-order-index="${index}">
+                      TROCAR PRODUTO
+                    </button>
+
+                    <button type="button"
+                      data-order-action="remove"
+                      data-order-index="${index}">
+                      REMOVER
+                    </button>
+                  </div>
                 </div>
               `;
             }).join("");
@@ -3369,15 +3519,19 @@ function renderClientHistory(id, expandedSaleId = null) {
 
                     <div class="client-order-status-line">
                       <span>SITUAÇÃO DO PEDIDO</span>
-                      <strong class="client-sale-status ${paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"}">
+
+                      <strong class="client-sale-status ${
+                        paid ? "is-paid" : received > 0 ? "is-partial" : "is-open"
+                      }">
                         ${saleStatus(sale)}
                       </strong>
                     </div>
 
                     <section class="client-order-section">
+
                       <div class="client-order-section-heading">
                         <h4>Produtos do pedido</h4>
-                        <span>${(sale.items || []).length || 1} item(ns)</span>
+                        <span>${saleItems.length} item(ns)</span>
                       </div>
 
                       ${
@@ -3392,6 +3546,13 @@ function renderClientHistory(id, expandedSaleId = null) {
                           </div>
                         `
                       }
+
+                      <button type="button"
+                        class="client-order-add-product"
+                        data-order-action="add">
+                        ＋ ADICIONAR PRODUTO AO PEDIDO
+                      </button>
+
                     </section>
 
                     <section class="client-order-section">
@@ -3443,7 +3604,7 @@ function renderClientHistory(id, expandedSaleId = null) {
                                 ? entryPayments.map(payment => `
                                     <div class="client-payment-row">
                                       <span>${esc(payment.description || "Entrada da venda")}</span>
-                                      <small>${paymentDate(payment.date)}</small>
+                                      <small>${paymentDate(payment.date || payment.paidAt)}</small>
                                       <strong>${money(payment.amount)}</strong>
                                     </div>
                                   `).join("")
@@ -3508,7 +3669,9 @@ function renderClientHistory(id, expandedSaleId = null) {
                                   <div class="client-installment-grid">
                                     <div>
                                       <small>VENCIMENTO</small>
-                                      <strong>${part.dueDate ? dateFormat(part.dueDate) : "Sem vencimento"}</strong>
+                                      <strong>
+                                        ${part.dueDate ? dateFormat(part.dueDate) : "Sem vencimento"}
+                                      </strong>
                                     </div>
 
                                     <div>
@@ -3537,7 +3700,7 @@ function renderClientHistory(id, expandedSaleId = null) {
                                         ? partPayments.map(payment => `
                                             <div class="client-payment-row">
                                               <span>Recebimento</span>
-                                              <small>${paymentDate(payment.date)}</small>
+                                              <small>${paymentDate(payment.paidAt || payment.date)}</small>
                                               <strong>${money(payment.amount)}</strong>
                                             </div>
                                           `).join("")
@@ -3590,30 +3753,198 @@ function renderClientHistory(id, expandedSaleId = null) {
     }
   `;
 
-   // FECHAR A FICHA DO CLIENTE
+  // ============================================================
+  // FECHAR A FICHA DO CLIENTE
+  // ============================================================
+
   const closeClientHistory = () => {
     root.hidden = true;
     root.classList.remove("client-history-overlay");
 
     if (returnToFinanceAfterClientHistory) {
       returnToFinanceAfterClientHistory = false;
-
       closeManagementModal("clients");
       openManagementModal("finance");
     }
   };
 
-  root.querySelector("[data-close-client-history]").onclick =
-    closeClientHistory;
+  const closeButton = root.querySelector("[data-close-client-history]");
 
-  // FECHAR A FICHA AO CLICAR NO FUNDO
+  if (closeButton) {
+    closeButton.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeClientHistory();
+    });
+  }
+
   root.onclick = event => {
     if (event.target === root) {
       closeClientHistory();
     }
   };
 
+  // ============================================================
+  // ABRIR DETALHES DO PEDIDO
+  // ============================================================
+
+  root.querySelectorAll("[data-client-sale-details]").forEach(button => {
+    button.onclick = event => {
+      event.stopPropagation();
+      renderClientHistory(id, button.dataset.clientSaleDetails);
+    };
+  });
+
+  // ============================================================
+  // FECHAR DETALHES DO PEDIDO
+  // ============================================================
+
+  const closeOrderButton = root.querySelector("[data-close-order]");
+
+  if (closeOrderButton) {
+    closeOrderButton.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      renderClientHistory(id);
+    };
+  }
+
+  const orderBackdrop = root.querySelector("[data-close-order-backdrop]");
+
+  if (orderBackdrop) {
+    orderBackdrop.onclick = event => {
+      if (event.target === orderBackdrop) {
+        renderClientHistory(id);
+      }
+    };
+  }
+
+  // ============================================================
+  // EDITAR / TROCAR / REMOVER / ADICIONAR PRODUTOS
+  // ============================================================
+
+  root.querySelectorAll("[data-order-action]").forEach(button => {
+    button.onclick = async event => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const currentSale = sales.find(s =>
+        String(s.id) === String(expandedSaleId)
+      );
+
+      if (!currentSale) {
+        toastMsg("Não foi possível localizar este pedido.");
+        return;
+      }
+
+      const action = button.dataset.orderAction;
+      const index = Number(button.dataset.orderIndex);
+
+      let editedItems = getSaleItems(currentSale).map(item => ({
+        productId: Number(item.productId),
+        productName: item.productName,
+        qty: Number(item.qty),
+        unitPrice: Number(item.unitPrice),
+        unitCost: Number(item.unitCost || 0)
+      }));
+
+      const catalog = getCatalog();
+
+      // EDITAR QUANTIDADE E PREÇO
+      if (action === "edit") {
+        const item = editedItems[index];
+        if (!item) return;
+
+        const rawQty = prompt(
+          "Nova quantidade:",
+          String(item.qty)
+        );
+
+        if (rawQty === null) return;
+
+        const qty = Number(rawQty);
+
+        if (!Number.isInteger(qty) || qty < 1) {
+          toastMsg("Informe uma quantidade válida.");
+          return;
+        }
+
+        const rawPrice = prompt(
+          "Novo preço unitário:",
+          item.unitPrice.toFixed(2).replace(".", ",")
+        );
+
+        if (rawPrice === null) return;
+
+        const unitPrice = parseMoney(rawPrice);
+
+        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+          toastMsg("Informe um preço válido.");
+          return;
+        }
+
+        editedItems[index] = {
+          ...item,
+          qty,
+          unitPrice
+        };
+      }
+
+      // REMOVER PRODUTO
+      else if (action === "remove") {
+        if (!editedItems[index]) return;
+
+        if (editedItems.length <= 1) {
+          toastMsg("O pedido precisa ter pelo menos um produto.");
+          return;
+        }
+
+        const confirmed = confirm(
+          `Deseja remover "${editedItems[index].productName}" deste pedido?`
+        );
+
+        if (!confirmed) return;
+
+        editedItems.splice(index, 1);
+      }
+
+      // ADICIONAR OU TROCAR PRODUTO PELO CATÁLOGO VISUAL COMPARTILHADO
+      else if (action === "add" || action === "replace") {
+        if (!catalog.length) {
+          toastMsg("Nenhum produto encontrado no catálogo.");
+          return;
+        }
+
+        saleOrderPickerContext = {
+          clientId: id,
+          saleId: currentSale.id,
+          action,
+          index,
+          items: editedItems,
+          button
+        };
+
+        openSaleProductPicker({
+          orderMode: true,
+          gender: action === "replace" && editedItems[index]
+            ? (catalog.find(p => String(p.id) === String(editedItems[index].productId))?.gender || "masculino")
+            : "masculino"
+        });
+
+        return;
+      }
+      else {
+        return;
+      }
+
+      await saveClientOrderItems(currentSale, editedItems, id, button);
+    };
+  });
+
+  // ============================================================
   // REGISTRAR RECEBIMENTO PELO MESMO FLUXO DO FINANCEIRO
+  // ============================================================
+
   root.querySelectorAll("[data-client-pay]").forEach(button => {
     button.onclick = async () => {
       const item = installments.find(part =>
@@ -3629,16 +3960,12 @@ function renderClientHistory(id, expandedSaleId = null) {
 
       const raw = prompt(
         "Valor recebido agora. Saldo: " + money(paymentBalance),
-        paymentBalance.toFixed(2)
+        paymentBalance.toFixed(2).replace(".", ",")
       );
 
       if (raw === null) return;
 
-      const normalized = raw.trim().includes(",")
-        ? raw.trim().replace(/\./g, "").replace(",", ".")
-        : raw.trim();
-
-      const amount = Number(normalized);
+      const amount = parseMoney(raw);
 
       if (
         !Number.isFinite(amount) ||
@@ -3655,9 +3982,11 @@ function renderClientHistory(id, expandedSaleId = null) {
         await registerInstallmentPayment(item, amount);
       } catch (error) {
         console.error("Erro ao registrar recebimento:", error);
+
         toastMsg(
           error.message || "Não foi possível registrar o recebimento."
         );
+
         button.disabled = false;
         return;
       }
@@ -3677,7 +4006,6 @@ function renderClientHistory(id, expandedSaleId = null) {
   });
 }
 
-
 // ============================================================
 // CM MODAS — NOVO SISTEMA DE VENDAS
 // Venda direta, cliente, carrinho e controle de pagamento
@@ -3695,6 +4023,9 @@ let saleInstallmentRows = 0;
 let saleFormInitialized = false;
 
 let salePickerGender = "masculino";
+
+// Contexto temporário quando o catálogo é aberto pelo histórico do cliente.
+let saleOrderPickerContext = null;
 
 /* ============================================================
    CLIENTES
@@ -3784,28 +4115,44 @@ function prepareSaleForm(options = {}){
    CATÁLOGO VISUAL — ABRIR MODAL
 ============================================================ */
 
-function openSaleProductPicker(){
-
-  populateProductSelect();
+function openSaleProductPicker(options = {}) {
 
   const modal = $("#saleProductModal");
 
-  if(!modal){
-    toastMsg("Modal de produtos não encontrado no HTML.");
+  if (!modal) {
+    console.error("Modal #saleProductModal não encontrado no HTML.");
+    toastMsg("Modal de produtos não encontrado.");
     return;
   }
 
+  if (options.orderMode !== true) {
+    saleOrderPickerContext = null;
+  }
+
+  // Garante que o catálogo fique acima da ficha do cliente
+  if (modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+
+  populateProductSelect();
+
   const selected = getSaleProduct();
 
-  salePickerGender = selected?.gender || "masculino";
+  salePickerGender = options.gender ||
+    selected?.gender ||
+    "masculino";
 
-  if($("#saleProductSearch")){
+  if ($("#saleProductSearch")) {
     $("#saleProductSearch").value = "";
   }
 
   modal.hidden = false;
-  modal.classList.add("open");
+  modal.style.display = "flex";
+  modal.style.position = "fixed";
+  modal.style.inset = "0";
+  modal.style.zIndex = "2147483000";
 
+  modal.classList.add("open");
   document.body.classList.add("sale-picker-open");
 
   renderSaleProductPicker();
@@ -3829,6 +4176,7 @@ function closeSaleProductPicker(){
   modal.hidden = true;
 
   document.body.classList.remove("sale-picker-open");
+  saleOrderPickerContext = null;
 }
 
 
@@ -4128,27 +4476,115 @@ function selectSaleProduct(productId){
 
   if(!product) return;
 
-  if(localStock(product) <= 0){
+  // Seleção iniciada pelo histórico do cliente.
+  if (saleOrderPickerContext) {
+    const context = saleOrderPickerContext;
+    const oldItem = context.action === "replace"
+      ? context.items[context.index]
+      : null;
 
+    const stockAvailable = Number(localStock(product) || 0) +
+      (
+        oldItem && String(oldItem.productId) === String(product.id)
+          ? Number(oldItem.qty || 0)
+          : 0
+      );
+
+    if (stockAvailable <= 0) {
+      toastMsg("Este produto está sem estoque.");
+      return;
+    }
+
+    const rawQty = prompt(
+      "Quantidade do produto:",
+      oldItem ? String(oldItem.qty) : "1"
+    );
+    if (rawQty === null) return;
+
+    const qty = Number(rawQty);
+    if (!Number.isInteger(qty) || qty < 1) {
+      toastMsg("Informe uma quantidade válida.");
+      return;
+    }
+
+    if (qty > stockAvailable) {
+      toastMsg("Estoque insuficiente. Disponível: " + stockAvailable + " unidade(s).");
+      return;
+    }
+
+    const rawPrice = prompt(
+      "Preço unitário:",
+      Number(product.price || 0).toFixed(2).replace(".", ",")
+    );
+    if (rawPrice === null) return;
+
+    const normalizedPrice = String(rawPrice)
+  .trim()
+  .replace(/[R$\s]/g, "");
+
+const unitPrice = Number(
+  normalizedPrice.includes(",")
+    ? normalizedPrice.replace(/\./g, "").replace(",", ".")
+    : normalizedPrice
+);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      toastMsg("Informe um preço válido.");
+      return;
+    }
+
+    const newItem = {
+      productId: Number(product.id),
+      productName: product.name,
+      qty,
+      unitPrice,
+      unitCost: Number(product.cost || 0)
+    };
+
+    const editedItems = context.items.map(item => ({ ...item }));
+
+    if (context.action === "replace") {
+      if (!editedItems[context.index]) return;
+      editedItems[context.index] = newItem;
+    } else {
+      editedItems.push(newItem);
+    }
+
+    closeSaleProductPicker();
+
+    const currentSale = sales.find(s =>
+      String(s.id) === String(context.saleId)
+    );
+
+    if (!currentSale) {
+      toastMsg("Não foi possível localizar este pedido.");
+      return;
+    }
+
+    saveClientOrderItems(
+      currentSale,
+      editedItems,
+      context.clientId,
+      context.button
+    ).catch(error => {
+      toastMsg(error.message || "Erro ao atualizar pedido.");
+    });
+
+    return;
+  }
+
+  if(localStock(product) <= 0){
     toastMsg("Este produto está sem estoque.");
     return;
   }
 
   const select = $("#saleProduct");
-
   if(!select) return;
 
   select.value = String(product.id);
-
-  /* ACIONAR LÓGICA ORIGINAL DE PREÇO E ESTOQUE */
-
-  select.dispatchEvent(
-    new Event("change", { bubbles: true })
-  );
+  select.dispatchEvent(new Event("change", { bubbles: true }));
 
   if($("#saleProductPickerLabel")){
-    $("#saleProductPickerLabel").textContent =
-      product.name;
+    $("#saleProductPickerLabel").textContent = product.name;
   }
 
   closeSaleProductPicker();
@@ -6584,7 +7020,9 @@ window.addEventListener("appinstalled", () => {
 // Registrar Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("/service-worker.js", {
+    scope: "/"
+})
       .catch(error => {
         console.error("Erro ao registrar aplicativo:", error);
       });

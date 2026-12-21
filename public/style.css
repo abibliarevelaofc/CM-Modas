@@ -9504,3 +9504,537 @@ body.sale-picker-open {
     font-size: 8px;
   }
 }
+
+
+
+/* ============================================================
+   CM MODAS — EDIÇÃO DE PEDIDOS DO CLIENTE
+============================================================ */
+
+.client-order-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.client-order-edit-actions button,
+.client-order-add-product {
+  border: 1px solid rgba(201, 164, 91, .32);
+  background: rgba(201, 164, 91, .07);
+  color: #d8b879;
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.client-order-edit-actions button:hover,
+.client-order-add-product:hover {
+  background: #c9a45b;
+  color: #090909;
+  border-color: #c9a45b;
+}
+
+.client-order-edit-actions button:last-child {
+  color: #e58b82;
+  border-color: rgba(229, 139, 130, .3);
+  background: rgba(229, 139, 130, .06);
+}
+
+.client-order-edit-actions button:last-child:hover {
+  background: #a83e36;
+  color: white;
+}
+
+.client-order-add-product {
+  display: block;
+  width: 100%;
+  margin: 12px 0 20px;
+  padding: 14px;
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    rgba(201, 164, 91, .13),
+    rgba(201, 164, 91, .04)
+  );
+}
+
+.client-order-edit-actions button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+
+/* =========================================
+   MODAL DE PRODUTOS ADMINISTRATIVO
+   CENTRALIZAÇÃO REAL NA TELA
+========================================= */
+
+.admin-products-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+
+    display: none;
+
+    align-items: center !important;
+    justify-content: center !important;
+
+    padding: 20px;
+    box-sizing: border-box;
+
+    background: rgba(0, 0, 0, 0.78);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    z-index: 2147483000 !important;
+}
+
+.admin-products-overlay.open {
+    display: flex !important;
+}
+
+.admin-products-overlay[hidden] {
+    display: none !important;
+}
+
+.admin-products-modal {
+    position: relative !important;
+
+    width: 100%;
+    max-width: 650px;
+
+    max-height: 85vh;
+    max-height: 85dvh;
+
+    margin: auto !important;
+
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+
+    box-sizing: border-box;
+}
+
+/* Rolagem somente na lista de produtos */
+.admin-products-modal .admin-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* ============================================
+   INSTALAR APP — CARD ULTRA COMPACTO
+============================================ */
+
+.install-app-banner {
+    width: 100%;
+    min-height: 0;
+    height: 43px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding: 4px 9px;
+    margin: 7px 0;
+
+    background: linear-gradient(110deg, #171717, #22201b);
+    border: 1px solid rgba(212, 175, 90, 0.22);
+    border-radius: 7px;
+
+    box-shadow: none;
+    overflow: hidden;
+}
+
+/* ÍCONE */
+.install-app-icon {
+    width: 29px;
+    height: 29px;
+    min-width: 29px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+    margin: 0;
+}
+
+.install-app-icon img {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+    border-radius: 5px;
+}
+
+/* TEXTOS */
+.install-app-info {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+
+    padding: 0;
+    margin: 0;
+}
+
+.install-app-info strong {
+    font-size: 10px;
+    line-height: 1.1;
+    font-weight: 800;
+    color: #e8c77d;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.install-app-info small {
+    font-size: 8px;
+    line-height: 1.1;
+    color: #aaa;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* BOTÃO */
+#installAppBtn {
+    height: 25px;
+    min-height: 25px;
+    flex-shrink: 0;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    padding: 0 9px;
+    margin: 0;
+
+    background: #d4af5a;
+    color: #17130b;
+
+    border: none;
+    border-radius: 4px;
+
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+
+    white-space: nowrap;
+}
+
+.install-app-info small {
+    font-size: 8px;
+    line-height: 1.2;
+    color: #aaa;
+
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+
+    display: block;
+}
+.install-app-banner {
+    height: 46px;
+    min-height: 46px;
+}
+
+/* ========================================
+   CM MODAS — CABEÇALHO DA COLEÇÃO COMPACTO
+======================================== */
+
+.catalog-head {
+  margin-top: 3px !important;
+  margin-bottom: 5px !important;
+  padding: 0 !important;
+}
+
+.catalog-title {
+  font-size: 21px !important;
+  line-height: 1.1 !important;
+  margin: 0 0 3px !important;
+  letter-spacing: .3px !important;
+}
+
+.catalog-sub {
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+}
+
+.catalog-tools {
+  margin-top: 9px !important;
+}
+
+@media (max-width: 600px) {
+  .catalog-head {
+    margin-top: 2px !important;
+    margin-bottom: 3px !important;
+  }
+
+  .catalog-title {
+    font-size: 17px !important;
+    line-height: 1.1 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .catalog-sub {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+
+  .catalog-tools {
+    margin-top: 7px !important;
+  }
+}
+/* CM MODAS — BANNER FINO SEM CORTES */
+.banner-slot {
+  width:94%!important;
+  height:85px!important;
+  margin:8px auto 12px!important;
+  padding:1px!important;
+  overflow:hidden!important;
+  border-radius:8px!important;
+  background:linear-gradient(120deg,#80652f,#c5a45f,#80652f)!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.25)!important;
+}
+
+.banner-image {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:fill!important;
+  object-position:center!important;
+  border-radius:7px!important;
+}
+
+.banner-slot::before {
+  display:none!important;
+}
+
+.banner-slot::after {
+  opacity:.25!important;
+}
+
+@media(max-width:600px) {
+  .banner-slot {
+    width:96%!important;
+    height:65px!important;
+    margin:6px auto 10px!important;
+  }
+
+  .banner-image {
+    border-radius:6px!important;
+  }
+}
+/* =========================================
+   CM MODAS — MENU SUPER COMPACTO
+========================================= */
+
+/* ALTURA DO CABEÇALHO */
+header,
+.header {
+    height: 50px !important;
+    min-height: 50px !important;
+    padding: 2px 14px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* LOGO EM TEXTO */
+.logo,
+.logo a,
+.logo h1,
+.brand-name,
+.brand-name strong,
+.nome-loja,
+.header-logo {
+    font-size: 17px !important;
+    line-height: 1 !important;
+    letter-spacing: .4px !important;
+    margin: 0 !important;
+}
+
+/* NOME CM MODAS */
+.brand-name strong {
+    font-size: 13px !important;
+    letter-spacing: .5px !important;
+}
+
+/* TEXTO PEQUENO ABAIXO DA LOGO */
+.brand-name span {
+    font-size: 8px !important;
+    line-height: 1 !important;
+    margin: 2px 0 0 !important;
+}
+
+/* IMAGEM OU SÍMBOLO DA LOGO */
+header .logo img,
+header .brand img,
+header .header-logo img,
+.brand-logo,
+.logo-placeholder {
+    max-height: 32px !important;
+    max-width: 115px !important;
+    width: auto !important;
+    height: 32px !important;
+}
+
+/* ALINHAMENTO DA MARCA */
+header .brand,
+header .logo,
+header .header-logo {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* LINKS DO MENU */
+header nav a,
+.main-nav a {
+    font-size: 11px !important;
+    padding: 5px 8px !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+}
+
+/* BOTÕES DO TOPO */
+header button,
+header .btn,
+.header-actions button {
+    padding: 5px 9px !important;
+    font-size: 10px !important;
+    margin: 0 !important;
+    min-height: 27px !important;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+    header,
+    .header {
+        height: 45px !important;
+        min-height: 45px !important;
+        padding: 2px 10px !important;
+    }
+
+    .brand-name strong {
+        font-size: 12px !important;
+    }
+
+    .brand-name span {
+        font-size: 7px !important;
+    }
+
+    .brand-logo,
+    .logo-placeholder,
+    header .logo img,
+    header .brand img,
+    header .header-logo img {
+        width: auto !important;
+        height: 28px !important;
+        max-height: 28px !important;
+        max-width: 100px !important;
+    }
+
+    .mobile-menu-panel {
+        top: 45px !important;
+    }
+
+    .mobile-menu-panel a {
+        padding: 9px 10px !important;
+        font-size: 11px !important;
+    }
+}/* CM MODAS — CORREÇÃO DO ALINHAMENTO LATERAL */
+header,
+.header {
+    width: 100% !important;
+    max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+}
+
+header .brand,
+.header .brand {
+    margin-left: 0 !important;
+}
+
+header .header-actions,
+.header .header-actions {
+    margin-right: 0 !important;
+}
+
+header .container,
+.header .container,
+header .header-inner,
+.header .header-inner {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+}
+
+@media(max-width:600px) {
+    header,
+    .header {
+        padding-left: 9px !important;
+        padding-right: 9px !important;
+    }
+}
+/* CM MODAS — OURO PREMIUM COM NEON SUAVE */
+header .brand-name strong,
+header .logo,
+header .logo a,
+header .logo h1,
+header .nome-loja,
+header .header-logo,
+header .brand strong {
+    background: linear-gradient(
+        180deg,
+        #F8E5B2 0%,
+        #DDB65F 35%,
+        #BE8B35 70%,
+        #E8C77D 100%
+    ) !important;
+
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: #DDB65F !important;
+
+    font-weight: 900 !important;
+    letter-spacing: .5px !important;
+
+    text-shadow:
+        0 0 2px rgba(255,215,130,.45),
+        0 0 5px rgba(218,166,65,.30),
+        0 0 9px rgba(218,166,65,.16) !important;
+
+    filter: none !important;
+    opacity: 1 !important;
+}
