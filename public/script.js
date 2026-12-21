@@ -398,6 +398,18 @@ window.addEventListener("pageshow", () => {
 })();
 
 
+// ========================================
+// CM MODAS — CLIQUES NA LOJA SHOPEE
+// ========================================
+
+document.addEventListener("click", event => {
+  const botaoShopee = event.target.closest(".shopee-promo-button");
+
+  if (!botaoShopee) return;
+
+  storeMovement.trackEvent("shopee");
+});
+
 // NAVEGAÇÃO
 const categoryGroups = {
  masculino: [
@@ -1925,7 +1937,7 @@ document.querySelector("#cartModal")?.addEventListener("click",e=>{
  if(e.target.id==="cartModal") closeCart();
 });
 
-// MOVIMENTO: CLIQUES NO CARRINHO E WHATSAPP
+// MOVIMENTO: CLIQUES NO CARRINHO, WHATSAPP E SHOPEE
 document.querySelector("#openCart")?.addEventListener("click", () => {
   storeMovement.track("cart");
 });
@@ -1940,6 +1952,13 @@ document.addEventListener("click", event => {
 
   if (event.target.closest("#sendCartWhatsapp")) {
     storeMovement.track("whatsapp");
+  }
+
+  // CLIQUES NA LOJA SHOPEE
+  const shopeeButton = event.target.closest(".shopee-promo-button");
+
+  if (shopeeButton) {
+    storeMovement.trackEvent("shopee");
   }
 });
 
@@ -2133,6 +2152,7 @@ async function loadMovementStats() {
     likesClicks: document.querySelector("#movementLikesClicks"),
     whatsapp: document.querySelector("#movementWhatsapp"),
     cart: document.querySelector("#movementCart"),
+    shopee: document.querySelector("#movementShopee"),
     totalTime: document.querySelector("#movementTotalTime"),
     updated: document.querySelector("#movementUpdated")
   };
@@ -2199,6 +2219,7 @@ const formatTime = seconds => {
     setText(elements.likesClicks, number(data.likesClicks, data.likeClicks));
     setText(elements.whatsapp, number(data.whatsappClicks, data.whatsapp, data.whatsappCount));
     setText(elements.cart, number(data.cartClicks, data.cart, data.cartCount));
+    setText(elements.shopee, number(data.shopeeClicks, data.shopee, data.shopeeCount));
     setText(elements.totalTime, formatTime(
   number(data.activeSeconds, data.totalSeconds, data.totalTime, data.totalDuration)
 ));

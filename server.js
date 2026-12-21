@@ -366,11 +366,12 @@ const StoreEventSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: [
-      "like",
-      "whatsapp",
-      "cart"
-    ],
+  enum: [
+  "like",
+  "whatsapp",
+  "cart",
+  "shopee"
+],
     index: true
   },
 
@@ -2136,11 +2137,12 @@ app.post("/api/store-movement/event", async (req, res) => {
       });
     }
 
-    const tiposPermitidos = [
-      "like",
-      "whatsapp",
-      "cart"
-    ];
+  const tiposPermitidos = [
+  "like",
+  "whatsapp",
+  "cart",
+  "shopee"
+];
 
     if (!tiposPermitidos.includes(type)) {
       return res.status(400).json({
@@ -2395,11 +2397,12 @@ await notificarMudancaPessoasOnline(online);
         }
       ]);
 
-      const totaisEventos = {
-        like: 0,
-        whatsapp: 0,
-        cart: 0
-      };
+   const totaisEventos = {
+  like: 0,
+  whatsapp: 0,
+  cart: 0,
+  shopee: 0
+};
 
       eventos.forEach(evento => {
         totaisEventos[evento._id] = evento.total;
@@ -2499,13 +2502,14 @@ await notificarMudancaPessoasOnline(online);
 
         const chave = `${valores.year}-${valores.month}-${valores.day}`;
 
-        mapaDias[chave] = {
-          date: chave,
-          visits: 0,
-          likes: 0,
-          whatsapp: 0,
-          cart: 0
-        };
+    mapaDias[chave] = {
+  date: chave,
+  visits: 0,
+  likes: 0,
+  whatsapp: 0,
+  cart: 0,
+  shopee: 0
+};
       }
 
       visitasPorDia.forEach(item => {
@@ -2526,17 +2530,18 @@ await notificarMudancaPessoasOnline(online);
       const chart = Object.values(mapaDias);
 
       return res.json({
-        period: periodo,
-        visits: totalVisitas,
-        online,
-        activeSeconds: tempoTotal,
-        averageSeconds: tempoMedio,
-        likesTotal: curtidasGerais,
-        likesClicks: totaisEventos.like,
-        whatsappClicks: totaisEventos.whatsapp,
-        cartClicks: totaisEventos.cart,
-        chart
-      });
+  period: periodo,
+  visits: totalVisitas,
+  online,
+  activeSeconds: tempoTotal,
+  averageSeconds: tempoMedio,
+  likesTotal: curtidasGerais,
+  likesClicks: totaisEventos.like,
+  whatsappClicks: totaisEventos.whatsapp,
+  cartClicks: totaisEventos.cart,
+  shopeeClicks: totaisEventos.shopee,
+  chart
+});
 
     } catch (erro) {
       console.error("Erro ao consultar movimento da loja:", erro);

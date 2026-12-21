@@ -10038,3 +10038,36 @@ header .brand strong {
     filter: none !important;
     opacity: 1 !important;
 }
+/* CM MODAS — BANNER SEM CORTAR AS LATERAIS */
+
+.banner-slot {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 1px !important;
+    margin: 8px auto 12px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+}
+
+.banner-image {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    object-fit: unset !important;
+    object-position: center !important;
+}
+
+@media(max-width:600px) {
+    .banner-slot {
+        width: 100% !important;
+    }
+
+    .banner-image {
+        width: 100% !important;
+        height: auto !important;
+    }
+}
