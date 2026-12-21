@@ -169,9 +169,10 @@ const storeMovement = (() => {
     sessionStorage.setItem("cm_store_session", sessionId);
   }
 
-  let heartbeatTimer = null;
-  let trackingActive = false;
-  let lastHeartbeatAt = 0;
+ let heartbeatTimer = null;
+let trackingActive = false;
+let lastHeartbeatAt = 0;
+let leaveSent = false;
 
   function isAdminOpen() {
     const panel = document.querySelector("#adminBg");
@@ -230,6 +231,9 @@ const storeMovement = (() => {
     ) return;
 
     trackingActive = true;
+
+leaveSent = false;
+
     lastHeartbeatAt = Date.now();
 
     // Registra o visitante imediatamente
@@ -262,6 +266,59 @@ const storeMovement = (() => {
       sendHeartbeat(segundosAtivos);
     }
   }
+
+// ========================================
+// CM MODAS — AVISO DE SAÍDA DO CATÁLOGO
+// ========================================
+
+function sendLeave() {
+  if (leaveSent) return;
+
+  leaveSent = true;
+
+  const agora = Date.now();
+
+  const segundosAtivos = trackingActive
+    ? Math.min(45, Math.floor((agora - lastHeartbeatAt) / 1000))
+    : 0;
+
+  trackingActive = false;
+  lastHeartbeatAt = 0;
+
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  const dados = JSON.stringify({
+    sessionId,
+    source: "catalog",
+    activeSeconds: segundosAtivos
+  });
+
+  const arquivo = new Blob(
+    [dados],
+    { type: "application/json" }
+  );
+
+  const enviado = navigator.sendBeacon(
+    "/api/store-movement/leave",
+    arquivo
+  );
+
+  if (!enviado) {
+    fetch("/api/store-movement/leave", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: dados,
+      keepalive: true
+    }).catch(error => {
+      console.warn("Saída do catálogo:", error);
+    });
+  }
+}
 
   function checkAdmin() {
     if (isAdminOpen() || document.hidden) {
@@ -297,7 +354,11 @@ const storeMovement = (() => {
     }
   });
 
-  window.addEventListener("pagehide", stop);
+  window.addEventListener("pagehide", sendLeave);
+
+window.addEventListener("pageshow", () => {
+  checkAdmin();
+});
 
   checkAdmin();
 
@@ -6613,14 +6674,28 @@ if ("serviceWorker" in navigator) {
 })();
 
 // ========================================
-// CM MODAS — ABRIR PAINEL AO VIVO
+// CM MODAS — ABRIR PAINEL AO VIVO NO CHROME
 // ========================================
 
 const downloadLivePanelBtn =
   document.getElementById("downloadLivePanel");
 
 if (downloadLivePanelBtn) {
-  downloadLivePanelBtn.addEventListener("click", () => {
-    window.location.href = "/painel/";
+  downloadLivePanelBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    const urlPainel = new URL("/painel/", window.location.origin);
+
+    // Android: solicita abertura diretamente no Google Chrome.
+    if (/Android/i.test(navigator.userAgent)) {
+      window.location.href =
+        `intent://${urlPainel.host}${urlPainel.pathname}` +
+        `#Intent;scheme=https;package=com.android.chrome;end`;
+
+      return;
+    }
+
+    // Outros dispositivos.
+    window.open(urlPainel.href, "_blank");
   });
 }

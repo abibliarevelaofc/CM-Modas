@@ -419,6 +419,117 @@ const PushSubscription =
   mongoose.models.PushSubscription ||
   mongoose.model("PushSubscription", PushSubscriptionSchema);
 
+
+// ========================================
+// CM MODAS — CONTROLE DE PESSOAS ONLINE
+// ========================================
+
+const OnlineNotificationStateSchema = new mongoose.Schema({
+  key: {
+    type: String,
+    unique: true,
+    required: true
+  },
+  online: {
+    type: Number,
+    default: -1
+  }
+});
+
+const OnlineNotificationState =
+  mongoose.models.OnlineNotificationState ||
+  mongoose.model(
+    "OnlineNotificationState",
+    OnlineNotificationStateSchema
+  );
+
+// ========================================
+// ENVIAR PUSH QUANDO A QUANTIDADE MUDAR
+// ========================================
+
+async function notificarMudancaPessoasOnline(online) {
+  try {
+    const chave = "catalogo-online";
+
+    // Cria o controle na primeira execução.
+    await OnlineNotificationState.updateOne(
+      { key: chave },
+      {
+        $setOnInsert: {
+          online: -1
+        }
+      },
+      { upsert: true }
+    );
+
+    // Só continua se a quantidade realmente mudou.
+    const alteracao = await OnlineNotificationState.findOneAndUpdate(
+      {
+        key: chave,
+        online: { $ne: online }
+      },
+      {
+        $set: { online }
+      },
+      { new: true }
+    );
+
+    if (!alteracao) return;
+
+    const dispositivos = await PushSubscription.find().lean();
+
+    if (!dispositivos.length) return;
+
+    await Promise.allSettled(
+      dispositivos.map(async dispositivo => {
+        try {
+          const enviado = await enviarPush(
+            dispositivo.subscription,
+            {
+              type: "online_count",
+              online,
+              title: "CM MODAS | Catálogo ao Vivo",
+              url: "/painel/"
+            }
+          );
+
+          if (!enviado) {
+            await PushSubscription.deleteOne({
+              _id: dispositivo._id
+            });
+          }
+
+        } catch (erro) {
+          if (
+            erro.statusCode === 404 ||
+            erro.statusCode === 410
+          ) {
+            await PushSubscription.deleteOne({
+              _id: dispositivo._id
+            });
+          }
+
+          console.error(
+            "Erro ao atualizar pessoas online:",
+            erro.message
+          );
+        }
+      })
+    );
+
+    console.log(
+      `[CM MODAS] Notificação atualizada: ${online} pessoa(s) online.`
+    );
+
+  } catch (erro) {
+    console.error(
+      "Erro na notificação de pessoas online:",
+      erro.message
+    );
+  }
+}
+
+
 // ========================================
 // STATUS DO SERVIDOR
 // ========================================
@@ -1508,6 +1619,15 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
       }
     );
 
+    // Atualiza a quantidade de pessoas online.
+const pessoasOnline = await StoreVisitor.countDocuments({
+  lastSeen: {
+    $gte: new Date(Date.now() - 75000)
+  }
+});
+
+await notificarMudancaPessoasOnline(pessoasOnline);
+
     // Envia notificação somente na primeira entrada
     if (!visitanteJaExistia) {
       try {
@@ -1573,6 +1693,81 @@ app.post("/api/store-movement/heartbeat", async (req, res) => {
 
     return res.status(500).json({
       erro: "Não foi possível registrar o acesso."
+    });
+  }
+});
+
+// ========================================
+// CM MODAS — REGISTRAR SAÍDA DO CATÁLOGO
+// ========================================
+
+app.post("/api/store-movement/leave", async (req, res) => {
+  try {
+    if (!validarOrigemCatalogo(req, res)) return;
+
+    const { sessionId } = req.body;
+
+    if (!validarSessaoCatalogo(sessionId)) {
+      return res.status(400).json({
+        erro: "Sessão inválida."
+      });
+    }
+
+    const segundosRecebidos = Number(
+      req.body.activeSeconds || 0
+    );
+
+    if (
+      !Number.isFinite(segundosRecebidos) ||
+      segundosRecebidos < 0
+    ) {
+      return res.status(400).json({
+        erro: "Tempo inválido."
+      });
+    }
+
+    const segundos = Math.min(
+      Math.floor(segundosRecebidos),
+      45
+    );
+
+    // Marca a sessão como offline.
+    await StoreVisitor.updateOne(
+      { sessionId },
+      {
+        $set: {
+          lastSeen: new Date(0)
+        },
+        $inc: {
+          activeSeconds: segundos
+        }
+      }
+    );
+
+    // Recalcula quem continua online.
+    const pessoasOnline = await StoreVisitor.countDocuments({
+      lastSeen: {
+        $gte: new Date(Date.now() - 75000)
+      }
+    });
+
+    // Atualiza a notificação se a quantidade mudou.
+    await notificarMudancaPessoasOnline(pessoasOnline);
+
+    console.log(
+      `[CM MODAS] Saída registrada. Pessoas online: ${pessoasOnline}`
+    );
+
+    return res.json({
+      sucesso: true,
+      online: pessoasOnline
+    });
+
+  } catch (erro) {
+    console.error("Erro ao registrar saída:", erro);
+
+    return res.status(500).json({
+      erro: "Não foi possível registrar a saída."
     });
   }
 });
@@ -1831,6 +2026,8 @@ app.get(
           $gte: new Date(agora.getTime() - 75000)
         }
       });
+
+await notificarMudancaPessoasOnline(online);
 
       // Eventos do período
       const eventos = await StoreEvent.aggregate([

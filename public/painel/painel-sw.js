@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "cm-painel-v4";
+const CACHE_NAME = "cm-painel-v5";
 
 const APP_FILES = [
   "/painel/",
@@ -46,10 +46,11 @@ self.addEventListener("activate", event => {
 });
 
 // ========================================
-// RECEBER NOTIFICAÇÃO PUSH
+// RECEBER NOTIFICAÇÕES PUSH
 // ========================================
 
 self.addEventListener("push", event => {
+
   let dados = {
     title: "CM MODAS | Painel Ao Vivo",
     body: "Uma pessoa acabou de entrar no seu catálogo!",
@@ -67,22 +68,77 @@ self.addEventListener("push", event => {
     }
   }
 
+  // ========================================
+  // NOTIFICAÇÃO PERMANENTE — PESSOAS ONLINE
+  // ========================================
+
+  if (
+    dados.type === "online_count" ||
+    dados.type === "online_status"
+  ) {
+
+    const online = Math.max(
+      0,
+      Number(dados.online ?? dados.onlineCount ?? 0)
+    );
+
+    const mensagem = online === 1
+      ? "1 pessoa está navegando no seu catálogo agora."
+      : `${online} pessoas estão navegando no seu catálogo agora.`;
+
+    event.waitUntil(
+      self.registration.showNotification(
+        "CM MODAS | Catálogo ao Vivo",
+        {
+          body: mensagem,
+
+          icon: "/painel/icons/painel-192.png",
+          badge: "/painel/icons/painel-192.png",
+
+          tag: "cm-modas-online-status",
+
+          renotify: false,
+          requireInteraction: true,
+          silent: true,
+
+          data: {
+            url: "/painel/",
+            type: "online_count",
+            online: online
+          }
+        }
+      )
+    );
+
+    return;
+  }
+
+  // ========================================
+  // NOTIFICAÇÃO DE NOVA VISITA
+  // MANTÉM O ALERTA EXISTENTE
+  // ========================================
+
   event.waitUntil(
     self.registration.showNotification(
       dados.title || "CM MODAS | Painel Ao Vivo",
       {
         body: dados.body || "Nova atividade na sua loja.",
+
         icon: "/painel/icons/painel-192.png",
         badge: "/painel/icons/painel-192.png",
+
         vibrate: [200, 100, 200],
+
         tag: "cm-modas-nova-visita",
         renotify: true,
+
         data: {
           url: dados.url || "/painel/"
         }
       }
     )
   );
+
 });
 
 // ========================================
@@ -90,6 +146,7 @@ self.addEventListener("push", event => {
 // ========================================
 
 self.addEventListener("notificationclick", event => {
+
   event.notification.close();
 
   const destino =
@@ -113,6 +170,7 @@ self.addEventListener("notificationclick", event => {
       return self.clients.openWindow(destino);
     })
   );
+
 });
 
 // ========================================
@@ -120,21 +178,21 @@ self.addEventListener("notificationclick", event => {
 // ========================================
 
 self.addEventListener("fetch", event => {
+
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
 
   if (url.origin !== self.location.origin) return;
 
-  // Não armazenar API ou dados dinâmicos.
   if (url.pathname.startsWith("/api/")) return;
 
-  // Não interceptar arquivos externos à área do Painel.
   if (!url.pathname.startsWith("/painel/")) return;
 
   event.respondWith(
     fetch(event.request)
       .then(response => {
+
         if (response.ok) {
           const copia = response.clone();
 
@@ -146,6 +204,7 @@ self.addEventListener("fetch", event => {
         return response;
       })
       .catch(async () => {
+
         const cached = await caches.match(event.request);
 
         if (cached) return cached;
@@ -157,4 +216,5 @@ self.addEventListener("fetch", event => {
         return Response.error();
       })
   );
+
 });
