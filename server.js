@@ -447,43 +447,37 @@ const OnlineNotificationState =
 // ENVIAR PUSH QUANDO A QUANTIDADE MUDAR
 // ========================================
 
+// ========================================
+// ENVIAR PUSH QUANDO A QUANTIDADE MUDAR
+// SÓ ATUALIZA O ESTADO DEPOIS DO ENVIO
+// ========================================
+
 async function notificarMudancaPessoasOnline(online) {
   try {
     const chave = "catalogo-online";
 
-    // Cria o controle na primeira execução.
-    await OnlineNotificationState.updateOne(
-      { key: chave },
-      {
-        $setOnInsert: {
-          online: -1
-        }
-      },
-      { upsert: true }
-    );
+    // Consulta a última quantidade realmente notificada.
+    const estado = await OnlineNotificationState.findOne({
+      key: chave
+    }).lean();
 
-    // Só continua se a quantidade realmente mudou.
-    const alteracao = await OnlineNotificationState.findOneAndUpdate(
-      {
-        key: chave,
-        online: { $ne: online }
-      },
-      {
-        $set: { online }
-      },
-      { new: true }
-    );
+    if (estado && Number(estado.online) === Number(online)) {
+      return;
+    }
 
-    if (!alteracao) return;
-
+    // Busca os dispositivos cadastrados.
     const dispositivos = await PushSubscription.find().lean();
 
+    // Sem dispositivos, não marca a quantidade como notificada.
+    // Assim, uma próxima chamada poderá tentar novamente.
     if (!dispositivos.length) return;
+
+    let falhaEnvio = false;
 
     await Promise.allSettled(
       dispositivos.map(async dispositivo => {
         try {
-          const enviado = await enviarPush(
+          await enviarPush(
             dispositivo.subscription,
             {
               type: "online_count",
@@ -493,12 +487,6 @@ async function notificarMudancaPessoasOnline(online) {
             }
           );
 
-          if (!enviado) {
-            await PushSubscription.deleteOne({
-              _id: dispositivo._id
-            });
-          }
-
         } catch (erro) {
           if (
             erro.statusCode === 404 ||
@@ -507,7 +495,10 @@ async function notificarMudancaPessoasOnline(online) {
             await PushSubscription.deleteOne({
               _id: dispositivo._id
             });
+            return;
           }
+
+          falhaEnvio = true;
 
           console.error(
             "Erro ao atualizar pessoas online:",
@@ -517,8 +508,21 @@ async function notificarMudancaPessoasOnline(online) {
       })
     );
 
+    // Se algum envio falhou, deixa para tentar novamente.
+    if (falhaEnvio) return;
+
+    // Só registra a quantidade depois dos envios concluídos.
+    await OnlineNotificationState.updateOne(
+      { key: chave },
+      {
+        $set: { online },
+        $setOnInsert: { key: chave }
+      },
+      { upsert: true }
+    );
+
     console.log(
-      `[CM MODAS] Notificação atualizada: ${online} pessoa(s) online.`
+      `[CM MODAS] Notificação enviada: ${online} pessoa(s) online.`
     );
 
   } catch (erro) {
