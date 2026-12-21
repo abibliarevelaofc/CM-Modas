@@ -16,7 +16,7 @@
   <link rel="manifest" href="/painel/manifest-painel.json">
 
   <!-- ÍCONE DO APLICATIVO -->
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/painel/icons/painel-192.png">
 
   <!-- FONTES -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -565,44 +565,30 @@
 
   let deferredPrompt = null;
 
-  const isStandalone = () =>
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
-
   function showHelp(message) {
     installHelp.textContent = message;
     installHelp.classList.add("visible");
   }
 
-  // Verifica se já está instalado.
-  if (isStandalone()) {
-    installButton.hidden = true;
-    showHelp("Aplicativo CM MODAS instalado e pronto para uso.");
-  }
+  // Não usar display-mode standalone para detectar
+  // se ESTE aplicativo está instalado.
+  installButton.hidden = false;
 
-  // Recebe a autorização de instalação do navegador.
+  // Recebe o evento de instalação específico do Painel.
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
-    deferredPrompt = event;
 
-    if (!isStandalone()) {
-      installButton.hidden = false;
-      showHelp("Seu aplicativo está pronto para instalação.");
-    }
+    deferredPrompt = event;
+    installButton.hidden = false;
+
+    showHelp("O Painel Ao Vivo está pronto para instalação.");
   });
 
-  // Botão de instalação.
   installButton.addEventListener("click", async () => {
-    if (isStandalone()) {
-      showHelp("O aplicativo já está instalado.");
-      return;
-    }
-
     if (!deferredPrompt) {
       showHelp(
-        "O navegador ainda não liberou a instalação automática. " +
-        "No Chrome, abra o menu ⋮ e escolha 'Instalar aplicativo' " +
-        "ou 'Adicionar à tela inicial'."
+        "Para instalar o Painel, abra o menu do Chrome e procure " +
+        "'Instalar aplicativo' ou 'Adicionar à tela inicial'."
       );
       return;
     }
@@ -614,36 +600,37 @@
       deferredPrompt = null;
 
       if (result.outcome === "accepted") {
-        showHelp("Instalação solicitada com sucesso!");
         installButton.hidden = true;
+        showHelp("Instalação do Painel solicitada com sucesso!");
       } else {
         showHelp("Instalação cancelada. Você pode tentar novamente.");
       }
     } catch (error) {
       console.error("Erro na instalação:", error);
-      showHelp("Não foi possível iniciar a instalação. Tente pelo menu do navegador.");
+      showHelp("Não foi possível iniciar a instalação.");
     }
   });
 
-  // iPhone e iPad.
+  // Orientação para iPhone e iPad.
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent);
+  const isStandaloneIOS = window.navigator.standalone === true;
 
-  if (isIOS && isSafari && !isStandalone()) {
+  if (isIOS && !isStandaloneIOS) {
     installButton.hidden = true;
+
     showHelp(
-      "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início."
+      "No Safari, toque em Compartilhar e depois em " +
+      "Adicionar à Tela de Início."
     );
   }
 
-  // Confirmação da instalação.
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
     installButton.hidden = true;
-    showHelp("CM MODAS instalado com sucesso!");
+    showHelp("Painel Ao Vivo instalado!");
   });
 
-  // Registro do Service Worker exclusivo do painel.
+  // Service Worker exclusivo do Painel.
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", async () => {
       try {
@@ -652,15 +639,12 @@
           { scope: "/painel/" }
         );
 
-        await navigator.serviceWorker.ready;
-
-        console.log("Service Worker CM MODAS registrado.");
+        console.log("Service Worker do Painel registrado.");
       } catch (error) {
         console.error("Erro no Service Worker:", error);
       }
     });
   }
-
 })();
 </script>
 

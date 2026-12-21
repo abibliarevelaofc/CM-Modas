@@ -1,10 +1,17 @@
-const CACHE_NAME = "cm-painel-v3";
+
+const CACHE_NAME = "cm-painel-v4";
 
 const APP_FILES = [
   "/painel/",
   "/painel/index.html",
-  "/painel/manifest-painel.json"
+  "/painel/manifest-painel.json",
+  "/painel/icons/painel-192.png",
+  "/painel/icons/painel-512.png"
 ];
+
+// ========================================
+// INSTALAÇÃO
+// ========================================
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -15,6 +22,10 @@ self.addEventListener("install", event => {
 
   self.skipWaiting();
 });
+
+// ========================================
+// ATIVAÇÃO
+// ========================================
 
 self.addEventListener("activate", event => {
   event.waitUntil(
@@ -40,7 +51,7 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("push", event => {
   let dados = {
-    title: "CM MODAS",
+    title: "CM MODAS | Painel Ao Vivo",
     body: "Uma pessoa acabou de entrar no seu catálogo!",
     url: "/painel/"
   };
@@ -56,19 +67,19 @@ self.addEventListener("push", event => {
     }
   }
 
-  const url = dados.url || "/painel/";
-
   event.waitUntil(
     self.registration.showNotification(
-      dados.title || "CM MODAS",
+      dados.title || "CM MODAS | Painel Ao Vivo",
       {
         body: dados.body || "Nova atividade na sua loja.",
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
+        icon: "/painel/icons/painel-192.png",
+        badge: "/painel/icons/painel-192.png",
         vibrate: [200, 100, 200],
         tag: "cm-modas-nova-visita",
         renotify: true,
-        data: { url }
+        data: {
+          url: dados.url || "/painel/"
+        }
       }
     )
   );
@@ -88,7 +99,8 @@ self.addEventListener("notificationclick", event => {
     self.clients.matchAll({
       type: "window",
       includeUncontrolled: true
-    }).then(clientes => {
+    }).then(async clientes => {
+
       for (const cliente of clientes) {
         if (
           cliente.url.includes("/painel/") &&
@@ -104,7 +116,7 @@ self.addEventListener("notificationclick", event => {
 });
 
 // ========================================
-// CACHE DO PAINEL
+// CACHE EXCLUSIVO DO PAINEL
 // ========================================
 
 self.addEventListener("fetch", event => {
@@ -112,18 +124,18 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(event.request.url);
 
-  // Nunca armazenar dados da API.
+  if (url.origin !== self.location.origin) return;
+
+  // Não armazenar API ou dados dinâmicos.
   if (url.pathname.startsWith("/api/")) return;
 
-  if (url.origin !== self.location.origin) return;
+  // Não interceptar arquivos externos à área do Painel.
+  if (!url.pathname.startsWith("/painel/")) return;
 
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        if (
-          response.ok &&
-          url.pathname.startsWith("/painel/")
-        ) {
+        if (response.ok) {
           const copia = response.clone();
 
           caches.open(CACHE_NAME).then(cache => {

@@ -1,3 +1,7 @@
+// ========================================
+// CM MODAS — PAINEL AO VIVO
+// Acesso persistente + Push persistente
+// ========================================
 
 const onlineEl = document.getElementById("movementOnline");
 const visitasEl = document.getElementById("movementVisits");
@@ -13,6 +17,10 @@ const statusAcesso = document.getElementById("statusAcesso");
 const chartCanvas = document.getElementById("movementChart");
 const chartEmpty = document.getElementById("chartEmpty");
 
+// ========================================
+// ESTADO DO PAINEL
+// ========================================
+
 let adminKey =
   localStorage.getItem("cm_admin_key") ||
   localStorage.getItem("92533911_") ||
@@ -21,63 +29,90 @@ let adminKey =
 let intervaloPainel = null;
 let periodoAtual = "today";
 let ultimosDados = null;
+let ultimaVisitaVerificada = Date.now();
+const alarmeVisita = new Audio("/painel/alarme.mp3");
+
+alarmeVisita.preload = "auto";
+alarmeVisita.volume = 1.0;
+let conectandoPainel = false;
+
 // ========================================
-// CM MODAS — ALERTA SONORO DE NOVA VISITA
+// BOTÃO SAIR DO PAINEL
+// Cria automaticamente caso não exista no HTML.
 // ========================================
 
-let ultimaVisitaVerificada = Date.now();
-let contextoAudio = null;
+let sairPainelBtn = document.getElementById("sairPainel");
+
+if (!sairPainelBtn && statusAcesso) {
+  sairPainelBtn = document.createElement("button");
+  sairPainelBtn.id = "sairPainel";
+  sairPainelBtn.type = "button";
+  sairPainelBtn.textContent = "SAIR DO PAINEL";
+  sairPainelBtn.style.display = "none";
+  statusAcesso.insertAdjacentElement("afterend", sairPainelBtn);
+}
+
+// ========================================
+// MOSTRAR / ESCONDER ACESSO
+// ========================================
+
+function mostrarTelaConectada(conectado) {
+  if (adminKeyInput) {
+    adminKeyInput.hidden = conectado;
+  }
+
+  if (conectarBtn) {
+    conectarBtn.hidden = conectado;
+  }
+
+  // Esconde também a linha de acesso, se existir.
+  const linhaAcesso = adminKeyInput?.closest(".acesso-linha");
+
+  if (linhaAcesso) {
+    linhaAcesso.hidden = conectado;
+  }
+
+  if (sairPainelBtn) {
+    sairPainelBtn.style.display = conectado ? "block" : "none";
+  }
+}
+
+// ========================================
+// ALERTA SONORO DE NOVA VISITA
+// ========================================
+
+// ========================================
+// CM MODAS — ALARME PERSONALIZADO
+// ========================================
 
 function liberarAudio() {
-  try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextClass) return;
-
-    if (!contextoAudio) {
-      contextoAudio = new AudioContextClass();
-    }
-
-    if (contextoAudio.state === "suspended") {
-      contextoAudio.resume();
-    }
-  } catch (erro) {
-    console.warn("Não foi possível liberar o áudio:", erro);
-  }
+  alarmeVisita.play()
+    .then(() => {
+      alarmeVisita.pause();
+      alarmeVisita.currentTime = 0;
+    })
+    .catch(erro => {
+      console.log("Áudio aguardando interação:", erro);
+    });
 }
 
 function tocarAlertaVisita() {
-  if (!contextoAudio || contextoAudio.state !== "running") {
-    return;
-  }
-
   try {
-    const agora = contextoAudio.currentTime;
+    alarmeVisita.pause();
+    alarmeVisita.currentTime = 0;
 
-    const oscilador = contextoAudio.createOscillator();
-    const volume = contextoAudio.createGain();
-
-    oscilador.type = "sine";
-    oscilador.frequency.setValueAtTime(880, agora);
-    oscilador.frequency.setValueAtTime(1174, agora + 0.12);
-
-    volume.gain.setValueAtTime(0.0001, agora);
-    volume.gain.exponentialRampToValueAtTime(0.25, agora + 0.025);
-    volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.45);
-
-    oscilador.connect(volume);
-    volume.connect(contextoAudio.destination);
-
-    oscilador.start(agora);
-    oscilador.stop(agora + 0.46);
+    alarmeVisita.play().catch(erro => {
+      console.warn("Erro ao reproduzir alarme:", erro);
+    });
 
   } catch (erro) {
-    console.warn("Erro ao tocar alerta:", erro);
+    console.warn("Erro no alarme:", erro);
   }
 }
+// ========================================
+// VERIFICAR NOVAS VISITAS
+// ========================================
 
-// Consulta visitantes que chegaram depois da última verificação.
 async function verificarNovasVisitas() {
   if (!adminKey) return;
 
@@ -91,6 +126,11 @@ async function verificarNovasVisitas() {
         cache: "no-store"
       }
     );
+
+    if (resposta.status === 403) {
+      encerrarSessaoInvalida();
+      return;
+    }
 
     if (!resposta.ok) return;
 
@@ -113,13 +153,14 @@ async function verificarNovasVisitas() {
   }
 }
 
-
 // ========================================
 // FUNÇÕES AUXILIARES
 // ========================================
 
 function atualizarStatus(mensagem) {
-  if (statusEl) statusEl.textContent = mensagem;
+  if (statusEl) {
+    statusEl.textContent = mensagem;
+  }
 }
 
 function formatarNumero(valor) {
@@ -174,27 +215,43 @@ function preencherIndicadores(dados) {
     onlineEl.textContent = formatarNumero(dados.online);
   }
 
-  document.getElementById("movementAverage").textContent =
-    formatarTempo(dados.averageSeconds);
+  const media = document.getElementById("movementAverage");
+  const curtidas = document.getElementById("movementLikes");
+  const cliquesCurtidas = document.getElementById("movementLikesClicks");
+  const whatsapp = document.getElementById("movementWhatsapp");
+  const carrinho = document.getElementById("movementCart");
+  const tempoTotal = document.getElementById("movementTotalTime");
 
-  document.getElementById("movementLikes").textContent =
-    formatarNumero(dados.likesTotal);
+  if (media) {
+    media.textContent = formatarTempo(dados.averageSeconds);
+  }
 
-  document.getElementById("movementLikesClicks").textContent =
-    `${formatarNumero(dados.likesClicks)} curtidas no período`;
+  if (curtidas) {
+    curtidas.textContent = formatarNumero(dados.likesTotal);
+  }
 
-  document.getElementById("movementWhatsapp").textContent =
-    formatarNumero(dados.whatsappClicks);
+  if (cliquesCurtidas) {
+    cliquesCurtidas.textContent =
+      `${formatarNumero(dados.likesClicks)} curtidas no período`;
+  }
 
-  document.getElementById("movementCart").textContent =
-    formatarNumero(dados.cartClicks);
+  if (whatsapp) {
+    whatsapp.textContent = formatarNumero(dados.whatsappClicks);
+  }
 
-  document.getElementById("movementTotalTime").textContent =
-    formatarTempo(dados.activeSeconds);
+  if (carrinho) {
+    carrinho.textContent = formatarNumero(dados.cartClicks);
+  }
 
-  atualizadoEl.textContent =
-    "Última atualização: " +
-    new Date().toLocaleTimeString("pt-BR");
+  if (tempoTotal) {
+    tempoTotal.textContent = formatarTempo(dados.activeSeconds);
+  }
+
+  if (atualizadoEl) {
+    atualizadoEl.textContent =
+      "Última atualização: " +
+      new Date().toLocaleTimeString("pt-BR");
+  }
 
   ultimosDados = dados;
 
@@ -221,15 +278,14 @@ function desenharGrafico(dados) {
   chartCanvas.height = altura * proporcao;
 
   ctx.setTransform(proporcao, 0, 0, proporcao, 0, 0);
-
   ctx.clearRect(0, 0, largura, altura);
 
   if (!dados.length) {
-    chartEmpty.hidden = false;
+    if (chartEmpty) chartEmpty.hidden = false;
     return;
   }
 
-  chartEmpty.hidden = true;
+  if (chartEmpty) chartEmpty.hidden = true;
 
   const series = [
     { key: "visits", color: "#d7b56d" },
@@ -258,15 +314,12 @@ function desenharGrafico(dados) {
   const maximo = Math.max(5, ...valores);
   const escala = Math.ceil(maximo / 4) * 4;
 
-  // LINHAS DE REFERÊNCIA
-
   ctx.font = "10px Arial";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
 
   for (let i = 0; i <= 4; i++) {
     const valor = escala - (escala / 4) * i;
-
     const y = margem.top + (graficoAltura / 4) * i;
 
     ctx.beginPath();
@@ -277,20 +330,12 @@ function desenharGrafico(dados) {
     ctx.stroke();
 
     ctx.fillStyle = "#858078";
-    ctx.fillText(
-      Math.round(valor),
-      margem.left - 7,
-      y
-    );
+    ctx.fillText(Math.round(valor), margem.left - 7, y);
   }
-
-  // POSIÇÃO DOS PONTOS
 
   const distancia = dados.length > 1
     ? graficoLargura / (dados.length - 1)
     : 0;
-
-  // LINHAS DO GRÁFICO
 
   series.forEach(serie => {
     ctx.beginPath();
@@ -320,8 +365,6 @@ function desenharGrafico(dados) {
 
     ctx.stroke();
 
-    // MARCADORES
-
     dados.forEach((item, index) => {
       const valor = Number(item[serie.key] || 0);
 
@@ -341,8 +384,6 @@ function desenharGrafico(dados) {
     });
   });
 
-  // DATAS NO EIXO INFERIOR
-
   ctx.fillStyle = "#858078";
   ctx.font = "9px Arial";
   ctx.textAlign = "center";
@@ -351,10 +392,7 @@ function desenharGrafico(dados) {
   const intervalo = Math.max(1, Math.ceil(dados.length / 7));
 
   dados.forEach((item, index) => {
-    if (
-      index % intervalo !== 0 &&
-      index !== dados.length - 1
-    ) {
+    if (index % intervalo !== 0 && index !== dados.length - 1) {
       return;
     }
 
@@ -368,11 +406,7 @@ function desenharGrafico(dados) {
       ? data.slice(8, 10) + "/" + data.slice(5, 7)
       : data;
 
-    ctx.fillText(
-      rotulo,
-      x,
-      altura - margem.bottom + 12
-    );
+    ctx.fillText(rotulo, x, altura - margem.bottom + 12);
   });
 }
 
@@ -395,7 +429,8 @@ async function atualizarPainel() {
     );
 
     if (resposta.status === 403) {
-      throw new Error("Chave administrativa incorreta.");
+      encerrarSessaoInvalida();
+      return;
     }
 
     if (!resposta.ok) {
@@ -404,39 +439,68 @@ async function atualizarPainel() {
 
     const dados = await resposta.json();
 
-preencherIndicadores(dados);
+    // Evita atualizar a tela caso o usuário tenha saído
+    // enquanto a consulta estava em andamento.
+    if (!adminKey) return;
 
-await verificarNovasVisitas();
+    preencherIndicadores(dados);
+    await verificarNovasVisitas();
 
   } catch (erro) {
-    atualizadoEl.textContent = erro.message;
+    if (atualizadoEl && adminKey) {
+      atualizadoEl.textContent = erro.message;
+    }
   }
+}
+
+// ========================================
+// INICIAR MONITORAMENTO
+// ========================================
+
+function iniciarMonitoramento() {
+  if (intervaloPainel) {
+    clearInterval(intervaloPainel);
+  }
+
+  intervaloPainel = setInterval(atualizarPainel, 5000);
 }
 
 // ========================================
 // CONECTAR AO PAINEL
 // ========================================
 
-async function conectarPainel() {
-  const chaveDigitada = adminKeyInput.value.trim();
+async function conectarPainel(chaveInformada = "", restauracao = false) {
+  if (conectandoPainel) return;
+
+  const chaveDigitada = (
+    chaveInformada ||
+    adminKeyInput?.value ||
+    adminKey
+  ).trim();
 
   if (!chaveDigitada) {
-    statusAcesso.textContent =
-      "Digite sua chave administrativa.";
+    if (statusAcesso) {
+      statusAcesso.textContent = "Digite sua chave administrativa.";
+    }
     return;
   }
 
-  conectarBtn.disabled = true;
-  statusAcesso.textContent = "Verificando acesso...";
+  conectandoPainel = true;
 
-  adminKey = chaveDigitada;
+  if (conectarBtn) conectarBtn.disabled = true;
+
+  if (statusAcesso) {
+    statusAcesso.textContent = restauracao
+      ? "Restaurando acesso ao painel..."
+      : "Verificando acesso...";
+  }
 
   try {
     const resposta = await fetch(
       `/api/store-movement/stats?period=${encodeURIComponent(periodoAtual)}`,
       {
         headers: {
-          "x-admin-api-key": adminKey
+          "x-admin-api-key": chaveDigitada
         },
         cache: "no-store"
       }
@@ -452,38 +516,126 @@ async function conectarPainel() {
 
     const dados = await resposta.json();
 
-    // Define o início do monitoramento.
-// Não dispara alarmes para visitas antigas.
-ultimaVisitaVerificada = Date.now();
+    adminKey = chaveDigitada;
 
     localStorage.setItem("cm_admin_key", adminKey);
+    localStorage.removeItem("92533911_");
     sessionStorage.removeItem("92533911_");
+    sessionStorage.removeItem("cm_admin_key");
 
-    preencherIndicadores(dados);
-
-    statusAcesso.textContent =
-      "Painel conectado com sucesso!";
-
-    if (intervaloPainel) {
-      clearInterval(intervaloPainel);
+    if (adminKeyInput) {
+      adminKeyInput.value = "";
     }
 
-    intervaloPainel = setInterval(
-      atualizarPainel,
-      5000
-    );
+    // Não dispara alertas para visitas antigas.
+    ultimaVisitaVerificada = Date.now();
+
+    preencherIndicadores(dados);
+    mostrarTelaConectada(true);
+
+    if (statusAcesso) {
+      statusAcesso.textContent = "Painel conectado com sucesso!";
+    }
+
+    iniciarMonitoramento();
+
+    // Recupera a inscrição Push já existente.
+    restaurarEstadoNotificacoes();
 
   } catch (erro) {
     adminKey = "";
 
+    localStorage.removeItem("cm_admin_key");
+    localStorage.removeItem("92533911_");
     sessionStorage.removeItem("cm_admin_key");
     sessionStorage.removeItem("92533911_");
 
-    statusAcesso.textContent = erro.message;
-    atualizadoEl.textContent = "Sem conexão.";
+    if (intervaloPainel) {
+      clearInterval(intervaloPainel);
+      intervaloPainel = null;
+    }
+
+    mostrarTelaConectada(false);
+
+    if (statusAcesso) {
+      statusAcesso.textContent = erro.message;
+    }
+
+    if (atualizadoEl) {
+      atualizadoEl.textContent = "Sem conexão.";
+    }
+
   } finally {
-    conectarBtn.disabled = false;
+    conectandoPainel = false;
+
+    if (conectarBtn) {
+      conectarBtn.disabled = false;
+    }
   }
+}
+
+// ========================================
+// ENCERRAR SESSÃO INVÁLIDA
+// ========================================
+
+function encerrarSessaoInvalida() {
+  adminKey = "";
+
+  localStorage.removeItem("cm_admin_key");
+  localStorage.removeItem("92533911_");
+  sessionStorage.removeItem("cm_admin_key");
+  sessionStorage.removeItem("92533911_");
+
+  if (intervaloPainel) {
+    clearInterval(intervaloPainel);
+    intervaloPainel = null;
+  }
+
+  mostrarTelaConectada(false);
+
+  if (statusAcesso) {
+    statusAcesso.textContent =
+      "Sua sessão expirou. Conecte-se novamente.";
+  }
+
+  if (atualizadoEl) {
+    atualizadoEl.textContent = "Acesso encerrado.";
+  }
+}
+
+// ========================================
+// SAIR DO PAINEL
+// ========================================
+
+function sairDoPainel() {
+  if (intervaloPainel) {
+    clearInterval(intervaloPainel);
+    intervaloPainel = null;
+  }
+
+  adminKey = "";
+
+  localStorage.removeItem("cm_admin_key");
+  localStorage.removeItem("92533911_");
+  sessionStorage.removeItem("cm_admin_key");
+  sessionStorage.removeItem("92533911_");
+
+  if (adminKeyInput) {
+    adminKeyInput.value = "";
+  }
+
+  mostrarTelaConectada(false);
+
+  if (statusAcesso) {
+    statusAcesso.textContent = "Você saiu do painel.";
+  }
+
+  if (atualizadoEl) {
+    atualizadoEl.textContent = "Monitoramento pausado.";
+  }
+
+  // A inscrição Push permanece salva no navegador e no servidor.
+  console.log("CM MODAS — sessão do painel encerrada.");
 }
 
 // ========================================
@@ -497,7 +649,6 @@ document.querySelectorAll(".movement-period").forEach(botao => {
     });
 
     botao.classList.add("active");
-
     periodoAtual = botao.dataset.period;
 
     if (adminKey) {
@@ -507,9 +658,96 @@ document.querySelectorAll(".movement-period").forEach(botao => {
 });
 
 // ========================================
-// ATIVAR NOTIFICAÇÕES PUSH
+// CADASTRAR INSCRIÇÃO PUSH NO SERVIDOR
 // ========================================
 
+async function cadastrarInscricaoPush(subscription) {
+  if (!adminKey || !subscription) return;
+
+  const resposta = await fetch("/api/push/subscribe", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-api-key": adminKey
+    },
+    body: JSON.stringify({
+      subscription: subscription.toJSON()
+    })
+  });
+
+  let resultado = {};
+
+  try {
+    resultado = await resposta.json();
+  } catch (_) {}
+
+  if (!resposta.ok || !resultado.success) {
+    throw new Error(
+      resultado.message || "Não foi possível registrar o dispositivo."
+    );
+  }
+
+  return resultado;
+}
+
+// ========================================
+// RECUPERAR ESTADO DAS NOTIFICAÇÕES
+// ========================================
+
+async function restaurarEstadoNotificacoes() {
+  if (!ativarBtn || !("Notification" in window)) return;
+
+  if (Notification.permission === "denied") {
+    ativarBtn.textContent = "NOTIFICAÇÕES BLOQUEADAS";
+    atualizarStatus(
+      "As notificações estão bloqueadas nas configurações do navegador."
+    );
+    return;
+  }
+
+  if (Notification.permission !== "granted") {
+    ativarBtn.textContent = "ATIVAR NOTIFICAÇÕES";
+    atualizarStatus("Ative as notificações para receber alertas.");
+    return;
+  }
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    atualizarStatus("Este navegador não oferece suporte a notificações Push.");
+    return;
+  }
+
+  try {
+    const registro = await navigator.serviceWorker.register(
+      "/painel/painel-sw.js",
+      { scope: "/painel/" }
+    );
+
+    const subscription = await registro.pushManager.getSubscription();
+
+    if (!subscription) {
+      ativarBtn.textContent = "ATIVAR NOTIFICAÇÕES";
+      atualizarStatus("Permissão concedida. Ative para cadastrar este dispositivo.");
+      return;
+    }
+
+    ativarBtn.textContent = "NOTIFICAÇÕES ATIVADAS";
+    atualizarStatus("Notificações Push já estão ativadas neste dispositivo.");
+
+    // Atualiza o cadastro no servidor usando a inscrição existente.
+    if (adminKey) {
+      await cadastrarInscricaoPush(subscription);
+      atualizarStatus("Notificações ativadas e dispositivo sincronizado.");
+    }
+
+  } catch (erro) {
+    console.warn("Erro ao recuperar inscrição Push:", erro);
+    atualizarStatus("Não foi possível verificar as notificações.");
+  }
+}
+
+// ========================================
+// ATIVAR NOTIFICAÇÕES PUSH
+// ========================================
 
 async function ativarNotificacoes() {
   try {
@@ -522,16 +760,26 @@ async function ativarNotificacoes() {
       !("PushManager" in window) ||
       !("Notification" in window)
     ) {
-      throw new Error("Este navegador não oferece suporte a notificações Push.");
+      throw new Error(
+        "Este navegador não oferece suporte a notificações Push."
+      );
     }
 
     ativarBtn.disabled = true;
-    atualizarStatus("Solicitando permissão para notificações...");
 
-    const permissao = await Notification.requestPermission();
+    let permissao = Notification.permission;
+
+    if (permissao === "default") {
+      atualizarStatus("Solicitando permissão para notificações...");
+      permissao = await Notification.requestPermission();
+    }
 
     if (permissao !== "granted") {
-      throw new Error("Permissão de notificações não concedida.");
+      throw new Error(
+        permissao === "denied"
+          ? "Notificações bloqueadas. Libere a permissão nas configurações do navegador."
+          : "Permissão de notificações não concedida."
+      );
     }
 
     atualizarStatus("Preparando aplicativo...");
@@ -543,25 +791,24 @@ async function ativarNotificacoes() {
 
     await navigator.serviceWorker.ready;
 
-    const respostaChave = await fetch(
-      "/api/push/public-key",
-      { cache: "no-store" }
-    );
-
-    if (!respostaChave.ok) {
-      throw new Error("Erro ao consultar a chave VAPID.");
-    }
-
-    const dadosChave = await respostaChave.json();
-
-    if (!dadosChave.publicKey) {
-      throw new Error("Chave pública VAPID não configurada.");
-    }
-
-    let subscription =
-      await registro.pushManager.getSubscription();
+    let subscription = await registro.pushManager.getSubscription();
 
     if (!subscription) {
+      const respostaChave = await fetch(
+        "/api/push/public-key",
+        { cache: "no-store" }
+      );
+
+      if (!respostaChave.ok) {
+        throw new Error("Erro ao consultar a chave VAPID.");
+      }
+
+      const dadosChave = await respostaChave.json();
+
+      if (!dadosChave.publicKey) {
+        throw new Error("Chave pública VAPID não configurada.");
+      }
+
       subscription = await registro.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: converterChaveBase64(
@@ -570,48 +817,31 @@ async function ativarNotificacoes() {
       });
     }
 
-    atualizarStatus("Registrando este celular no servidor...");
+    atualizarStatus("Registrando este dispositivo no servidor...");
 
-    const respostaCadastro = await fetch(
-      "/api/push/subscribe",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-api-key": adminKey
-        },
-        body: JSON.stringify({
-          subscription: subscription.toJSON()
-        })
-      }
-    );
-
-    const resultado = await respostaCadastro.json();
-
-    if (!respostaCadastro.ok || !resultado.success) {
-      throw new Error(
-        resultado.message || "Não foi possível registrar o celular."
-      );
-    }
-
-    atualizarStatus(
-      "Celular cadastrado! Notificações Push ativadas."
-    );
+    await cadastrarInscricaoPush(subscription);
 
     ativarBtn.textContent = "NOTIFICAÇÕES ATIVADAS";
 
-    console.log("CM MODAS — dispositivo cadastrado:", subscription.endpoint);
+    atualizarStatus(
+      "Dispositivo cadastrado! Notificações Push ativadas."
+    );
+
+    console.log(
+      "CM MODAS — dispositivo cadastrado:",
+      subscription.endpoint
+    );
 
   } catch (erro) {
     console.error("Erro nas notificações Push:", erro);
-
     atualizarStatus(erro.message);
 
   } finally {
-    ativarBtn.disabled = false;
+    if (ativarBtn) {
+      ativarBtn.disabled = false;
+    }
   }
 }
-
 
 // ========================================
 // EVENTOS
@@ -624,14 +854,26 @@ if (conectarBtn) {
   });
 }
 
-if (ativarBtn) {
-  ativarBtn.addEventListener(
-    "click",
-    ativarNotificacoes
-  );
+if (adminKeyInput) {
+  adminKeyInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      liberarAudio();
+      conectarPainel();
+    }
+  });
 }
 
+if (sairPainelBtn) {
+  sairPainelBtn.addEventListener("click", sairDoPainel);
+}
+
+if (ativarBtn) {
+  ativarBtn.addEventListener("click", ativarNotificacoes);
+}
+
+// ========================================
 // REDESENHAR GRÁFICO AO REDIMENSIONAR
+// ========================================
 
 window.addEventListener("resize", () => {
   if (ultimosDados) {
@@ -640,44 +882,22 @@ window.addEventListener("resize", () => {
 });
 
 // ========================================
-// RECONECTAR COM CHAVE SALVA
+// RESTAURAR ACESSO AUTOMATICAMENTE
+// Apenas uma tentativa, sem duplicidade.
 // ========================================
+
+mostrarTelaConectada(false);
 
 if (adminKey) {
-  adminKeyInput.value = adminKey;
-  conectarPainel();
-}
-
-// ========================================
-// RESTAURAR PAINEL AUTOMATICAMENTE
-// ========================================
-
-async function restaurarPainelAutomaticamente() {
-  if (!adminKey) return;
-
-  if (adminKeyInput) {
-    adminKeyInput.value = adminKey;
-  }
-
-  try {
-    await conectarPainel();
-  } catch (error) {
-    console.error("Erro ao restaurar conexão do painel:", error);
-  }
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    restaurarPainelAutomaticamente
-  );
+  conectarPainel(adminKey, true);
 } else {
-  restaurarPainelAutomaticamente();
+  atualizarStatus(
+    "Aguardando ativação."
+  );
 }
 
-
 // ========================================
-// CM MODAS — INSTALAR PAINEL AO VIVO
+// INSTALAR PAINEL AO VIVO
 // ========================================
 
 const downloadLivePanelBtn =
@@ -685,7 +905,7 @@ const downloadLivePanelBtn =
 
 let promptInstalacaoPainel = null;
 
-window.addEventListener("beforeinstallprompt", (event) => {
+window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   promptInstalacaoPainel = event;
 
@@ -696,11 +916,10 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 if (downloadLivePanelBtn) {
-  downloadLivePanelBtn.addEventListener("click", async (event) => {
+  downloadLivePanelBtn.addEventListener("click", async event => {
     event.preventDefault();
     event.stopPropagation();
 
-    // Se já estiver instalado, abrir o painel.
     if (
       window.matchMedia("(display-mode: standalone)").matches
     ) {
@@ -708,7 +927,6 @@ if (downloadLivePanelBtn) {
       return;
     }
 
-    // Se o navegador disponibilizou a instalação.
     if (promptInstalacaoPainel) {
       promptInstalacaoPainel.prompt();
 
@@ -724,40 +942,24 @@ if (downloadLivePanelBtn) {
       return;
     }
 
-    // Se não houver convite automático, abrir o painel.
     window.open("/painel/", "_blank");
   });
 }
 
-// Registrar o Service Worker do painel.
+// ========================================
+// REGISTRAR SERVICE WORKER DO PAINEL
+// ========================================
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register(
     "/painel/painel-sw.js",
     { scope: "/painel/" }
   ).then(registration => {
-    console.log("CM MODAS PWA registrado:", registration.scope);
+    console.log(
+      "CM MODAS PWA registrado:",
+      registration.scope
+    );
   }).catch(error => {
     console.error("Erro no Service Worker:", error);
   });
 }
-
-// ========================================
-// CM MODAS — CADASTRAR PUSH DO CELULAR
-// ========================================
-
-function converterChaveVapid(base64String) {
-  const padding = "=".repeat(
-    (4 - base64String.length % 4) % 4
-  );
-
-  const base64 = (base64String + padding)
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
-
-  const raw = atob(base64);
-
-  return Uint8Array.from(
-    [...raw].map(char => char.charCodeAt(0))
-  );
-}
-
