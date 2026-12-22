@@ -398,17 +398,6 @@ window.addEventListener("pageshow", () => {
 })();
 
 
-// ========================================
-// CM MODAS — CLIQUES NA LOJA SHOPEE
-// ========================================
-
-document.addEventListener("click", event => {
-  const botaoShopee = event.target.closest(".shopee-promo-button");
-
-  if (!botaoShopee) return;
-
-  storeMovement.trackEvent("shopee");
-});
 
 // NAVEGAÇÃO
 const categoryGroups = {
